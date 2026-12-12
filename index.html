@@ -1,0 +1,1596 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Sessions</title>
+<meta name="color-scheme" content="light dark">
+<script>
+// Pick light or dark before anything is drawn, so a dark page never flashes white. "system" follows your OS setting.
+(function(){let t='system';try{t=localStorage.getItem('theme')||'system'}catch{}
+  const dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme=dark?'dark':'light'})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23D97757'/%3E%3C/svg%3E">
+<style>
+/* Fonts are served by the local server (fonts/), so the page never contacts Google. All are variable fonts
+   (one file holds every weight), so each face declares its whole weight range.
+   Like claude.ai: Claude's words in a serif, everything else (your messages, the interface) in a sans. */
+@font-face {  font-family: 'Source Serif 4';  font-style: normal;  font-weight: 200 900;  font-display: swap;  src: url(/fonts/SourceSerif4-normal-latin-ext.woff2) format('woff2');  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face {  font-family: 'Source Serif 4';  font-style: normal;  font-weight: 200 900;  font-display: swap;  src: url(/fonts/SourceSerif4-normal-latin.woff2) format('woff2');  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {  font-family: 'Source Serif 4';  font-style: italic;  font-weight: 200 900;  font-display: swap;  src: url(/fonts/SourceSerif4-italic-latin-ext.woff2) format('woff2');  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face {  font-family: 'Source Serif 4';  font-style: italic;  font-weight: 200 900;  font-display: swap;  src: url(/fonts/SourceSerif4-italic-latin.woff2) format('woff2');  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {  font-family: 'Instrument Sans';  font-style: normal;  font-weight: 400 700;  font-stretch: 100%;  font-display: swap;  src: url(/fonts/InstrumentSans-400-latin-ext.woff2) format('woff2');  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face {  font-family: 'Instrument Sans';  font-style: normal;  font-weight: 400 700;  font-stretch: 100%;  font-display: swap;  src: url(/fonts/InstrumentSans-400-latin.woff2) format('woff2');  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+@font-face {  font-family: 'JetBrains Mono';  font-style: normal;  font-weight: 400 800;  font-display: swap;  src: url(/fonts/JetBrainsMono-400-latin-ext.woff2) format('woff2');  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;}
+@font-face {  font-family: 'JetBrains Mono';  font-style: normal;  font-weight: 400 800;  font-display: swap;  src: url(/fonts/JetBrainsMono-400-latin.woff2) format('woff2');  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
+
+/* ---------- Tokens: Anthropic's palette ----------
+   Ivory paper, slate ink, clay accent, warm greys. Colour is used sparingly: clay marks what's selected or primary,
+   olive = worked, red = failed, fig = context Claude saw that you didn't write, ochre = memory.
+   Each folder keeps a soft hue of its own (--h) for its swatch. Sizes are in rem so Text size scales everything. */
+:root{
+  --bg:#FAF9F5; --side:#F0EEE6; --raise:#FFFFFF; --sunk:#F3F1EA; --hover:rgb(20 20 19 / .05); --sel:#E6E3D8;
+  --ink:#141413; --ink-2:#3D3D3A; --muted:#6B6A63; --rule:#E6E3D8; --rule-2:#D3D0C4;
+  --clay:#D97757; --clay-ink:#B5532F; --clay-soft:#F6E5DC; --you-bg:#EFEDE5;
+  --ok:#5B7536; --err:#B53D2F; --ctx:#A34D6D; --mem:#956718;
+  --fc-s:36%; --fc-l:54%;
+  --serif:'Source Serif 4',Georgia,serif; --sans:'Instrument Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
+  --col:46rem; --r:.7rem;
+  --shadow:0 1px 2px rgb(20 20 19 / .06),0 4px 16px rgb(20 20 19 / .06);
+  --btn-bg:var(--clay-ink); --btn-fg:#fff; --set-c:#3F6F9E;
+  --chart:#C96442; /* bars on the Usage page; checked with the dataviz validator (contrast and lightness) on both surfaces */
+  font-size:16px; color-scheme:light;
+}
+/* Dark theme: chosen in Settings, or following your system when Settings says "System" (set by the script in <head>) */
+:root[data-theme=dark]{
+  --bg:#262624; --side:#1F1E1D; --raise:#30302E; --sunk:#1F1E1D; --hover:rgb(250 249 245 / .06); --sel:#3A3936;
+  --ink:#F5F4EE; --ink-2:#D6D3C9; --muted:#A3A097; --rule:#363532; --rule-2:#4A4945;
+  --clay:#D97757; --clay-ink:#E8916F; --clay-soft:#43302A; --you-bg:#1F1E1D;
+  --ok:#A1BA7E; --err:#EF8C7C; --ctx:#DB8DAD; --mem:#DCB066;
+  --fc-s:32%; --fc-l:64%;
+  --shadow:0 1px 2px rgb(0 0 0 / .4),0 4px 16px rgb(0 0 0 / .3);
+  --btn-bg:var(--clay); --btn-fg:#1F1E1D; --set-c:#8DB4DD; --chart:#D0714F;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:.9375rem/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+.hidden{display:none!important}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+b,strong{font-weight:650}
+code,kbd{font-family:var(--mono);font-size:.86em}
+kbd{font-size:.72rem;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:.3rem;padding:.05em .4em;color:var(--ink-2);background:var(--raise);white-space:nowrap}
+svg{flex:none}
+[style*="--h"]{--fc:hsl(var(--h) var(--fc-s) var(--fc-l))}
+.sw{width:.55rem;height:.55rem;border-radius:.15rem;background:var(--fc);flex:none}
+.muted{color:var(--muted)}
+.grow{flex:1}
+
+.btn{font:500 .8125rem/1 var(--sans);color:var(--ink);background:var(--raise);border:1px solid var(--rule-2);border-radius:.5rem;padding:0 .75rem;min-height:2.1rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;white-space:nowrap;text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--btn-bg);border-color:var(--btn-bg);color:var(--btn-fg)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{min-height:1.75rem;padding:0 .55rem;font-size:.75rem;border-radius:.4rem}
+.btn.ghost{background:none;border-color:transparent;color:var(--ink-2)}
+.btn.ghost:hover{background:var(--hover)}
+.btn svg{width:1em;height:1em}
+.iconbtn{width:2rem;height:2rem;display:grid;place-items:center;border:0;background:none;border-radius:.45rem;color:var(--muted);cursor:pointer}
+.iconbtn:hover{background:var(--hover);color:var(--ink)}
+.iconbtn svg{width:1rem;height:1rem}
+
+/* "Active": the session file changed in the last 90 seconds, so it's probably open in a terminal */
+.live{font:600 .72rem/1 var(--sans);color:var(--ok);display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
+.live::before,.pulse{content:'';width:.45rem;height:.45rem;border-radius:50%;background:var(--ok);animation:pulse 1.6s ease-in-out infinite;flex:none}
+@keyframes pulse{50%{opacity:.3}}
+/* One tick per message you sent, grouped in fives like a tally */
+.tally{display:flex;gap:.12rem;height:.7rem;align-items:stretch}
+.tally i{width:.12rem;background:var(--fc,var(--ink));border-radius:1px;opacity:.85}
+.tally i:nth-child(5n){margin-right:.2rem}
+.tally i.more{width:auto;background:none;opacity:1;font:500 .72rem/.7rem var(--sans);font-style:normal;color:var(--muted);padding-left:.15rem}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+.chev{flex:none;width:.75rem;display:grid;place-items:center;align-self:center;color:var(--muted)}
+.chev::before{content:'';display:block;width:.36rem;height:.36rem;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+details[open]>summary>.chev::before,[aria-expanded=true]>.chev::before{transform:rotate(45deg)}
+
+/* ---------- App shell: sidebar | conversation | details rail ---------- */
+/* Each area is its own pane: the conversation is a rounded sheet sitting on the darker background, separated by space
+   and tone rather than by lines (common region + Material 3 tonal surfaces) */
+body{background:var(--side)}
+#app{display:grid;grid-template-columns:17rem minmax(0,1fr) auto;gap:.5rem;padding:.5rem .5rem .5rem 0;height:100vh;height:100dvh}
+
+#side{display:flex;flex-direction:column;min-height:0;min-width:0}
+.side-top{padding:.9rem .6rem .5rem;display:flex;flex-direction:column;gap:.35rem}
+.brand{font:600 1.15rem/1 var(--serif);padding:.3rem .55rem .6rem;display:flex;align-items:center;gap:.5rem;margin:0}
+.brand::before{content:'';width:.6rem;height:.6rem;border-radius:50%;background:var(--clay)}
+.navbtn{display:flex;align-items:center;gap:.6rem;width:100%;min-height:2.15rem;padding:0 .6rem;border-radius:.5rem;border:0;background:none;font:500 .875rem var(--sans);color:var(--ink-2);cursor:pointer;text-align:left}
+.navbtn svg{width:1rem;height:1rem;color:var(--muted)}
+.navbtn:hover{background:var(--hover)}
+.navbtn[aria-current=true]{background:var(--sel);color:var(--ink);font-weight:600}
+.navbtn kbd{margin-left:auto}
+.search{display:flex;align-items:center;gap:.5rem;background:var(--raise);border:1px solid var(--rule-2);border-radius:.5rem;padding:0 .6rem;min-height:2.15rem;color:var(--muted);margin-top:.25rem}
+.search:focus-within{outline:2px solid var(--clay);outline-offset:1px}
+.search svg{width:.95rem;height:.95rem}
+.search input{flex:1;border:0;background:none;font:.875rem var(--sans);color:var(--ink);outline:none;min-width:0;padding:0}
+.side-h{display:flex;align-items:center;justify-content:space-between;font:600 .75rem var(--sans);color:var(--muted);margin:.7rem .6rem .25rem 1.15rem}
+.side-h button{font:500 .72rem var(--sans);color:var(--muted);background:none;border:0;cursor:pointer;padding:.2rem .3rem;border-radius:.3rem}
+.side-h button:hover{color:var(--ink);background:var(--hover)}
+/* The tree: folders open and close like in VS Code; sessions sit underneath on an indent guide */
+#tree{flex:1;overflow:auto;padding:0 .6rem 1rem;min-height:0}
+.tf-row{display:flex;align-items:center}
+.tf-h{flex:1;min-width:0;display:flex;align-items:center;gap:.45rem;min-height:2rem;padding:0 .45rem;border:0;background:none;border-radius:.45rem;font:600 .84rem var(--sans);color:var(--ink);cursor:pointer;text-align:left}
+.tf-h:hover{background:var(--hover)}
+.fname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fname small{color:var(--muted);font-weight:400;font-size:1em}
+.count{font:500 .75rem var(--sans);color:var(--muted)}
+.fmem{flex:none;width:1.8rem;height:1.8rem;display:grid;place-items:center;border:0;background:none;border-radius:.4rem;color:var(--mem);cursor:pointer}
+.fmem:hover{background:var(--hover)}
+.fmem svg{width:.9rem;height:.9rem}
+.tf-list{list-style:none;margin:0 0 .3rem .82rem;padding:0 0 0 .45rem;border-left:1px solid var(--rule-2)}
+.ts{display:flex;align-items:center;gap:.45rem;min-height:1.95rem;padding:0 .5rem;border-radius:.45rem;font:.84rem var(--sans);color:var(--ink-2);text-decoration:none}
+.ts:hover{background:var(--hover);color:var(--ink)}
+.ts .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts time{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.ts[aria-current=page]{background:var(--sel);color:var(--ink);font-weight:600}
+.ts[aria-current=page]::before{content:'';width:3px;align-self:stretch;margin:.4rem 0;border-radius:2px;background:var(--clay);margin-left:-.35rem}
+.blank{color:var(--muted);padding:1rem .6rem;margin:0;font-size:.875rem}
+.side-foot{border-top:1px solid var(--rule);padding:.5rem .6rem .7rem;display:flex;flex-direction:column;gap:.1rem}
+
+#main{min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--bg);border:1px solid var(--rule);border-radius:.9rem;overflow:hidden}
+
+/* ---------- Overview ---------- */
+#home{flex:1;overflow:auto}
+.home-in{max-width:56rem;margin:0 auto;padding:2.4rem 2rem 4rem}
+.home-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:.6rem}
+.greet{margin:0;color:var(--muted);font-size:.9375rem}
+.sum{font:400 1.75rem/1.35 var(--serif);margin:0 0 .6rem;max-width:30em;letter-spacing:-.01em;text-wrap:pretty}
+.sum b{font-weight:600;color:var(--clay-ink)}
+.home-in section{margin-top:2.4rem}
+.home-in h2{font:600 1rem var(--sans);margin:0 0 .75rem;display:flex;align-items:baseline;gap:.6rem}
+.home-in h2 span{font-weight:400;color:var(--muted);font-size:.84rem}
+.recent{list-style:none;margin:0;padding:0;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise);overflow:hidden}
+.recent li{display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;border-top:1px solid var(--rule)}
+.recent li:first-child{border-top:0}
+.recent li:hover{background:var(--hover)}
+.rmain{flex:1;min-width:0;color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:.15rem}
+.rtop{display:flex;align-items:center;gap:.45rem;font-size:.78rem;color:var(--muted)}
+.rt{font-weight:600;font-size:.9375rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rl{font-size:.84rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.glance{display:flex;flex-wrap:wrap;gap:.5rem}
+.glance button{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.1rem;text-align:left;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:.55rem .8rem;cursor:pointer;font:inherit;color:inherit;min-width:8rem}
+.glance button:hover{border-color:var(--rule-2);box-shadow:var(--shadow)}
+.glance span{font-size:.75rem;color:var(--muted)}
+.glance b{font-weight:600;font-size:.9rem}
+.tsize{display:flex;align-items:center;gap:.35rem;border:0;margin:0;padding:0}
+.tsize legend{float:left;font-size:.8rem;color:var(--muted);margin-right:.4rem}
+.tsize label{display:grid;place-items:center;width:2rem;height:2rem;border:1px solid var(--rule-2);border-radius:.45rem;background:var(--raise);cursor:pointer;font-weight:600;color:var(--ink-2)}
+.tsize label:hover{border-color:var(--muted)}
+.tsize input{position:absolute;opacity:0;pointer-events:none}
+.tsize label:has(input:checked){background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.tsize label:has(input:focus-visible){outline:2px solid var(--clay);outline-offset:2px}
+
+/* ---------- Reader ---------- */
+#rview{display:flex;flex-direction:column;flex:1;min-height:0}
+#chat{flex:1;overflow:auto;position:relative;min-height:0}
+.rhead{max-width:var(--col);margin:0 auto;padding:1.4rem 2rem .5rem}
+.rtopline{display:flex;align-items:center;gap:.6rem;min-width:0}
+.back{display:none}
+.crumb{font-size:.8rem;color:var(--muted);display:flex;gap:.45rem;align-items:center;min-width:0}
+.crumb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rtitle{font:500 1.6rem/1.25 var(--serif);margin:.4rem 0 .35rem;letter-spacing:-.01em;text-wrap:balance}
+.meta{display:flex;flex-wrap:wrap;align-items:center;row-gap:.2rem;font-size:.8125rem;color:var(--muted)}
+.meta>span+span::before{content:'·';margin:0 .5rem;color:var(--rule-2)}
+.meta b{color:var(--ink-2);font-weight:600}
+.ractions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.9rem 0 .2rem}
+/* View modes, like Claude Code desktop: Summary (just the results), Normal, Verbose (everything) */
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--rule-2);border-radius:.55rem;padding:2px;gap:2px}
+.seg button{border:0;background:none;font:500 .8125rem var(--sans);padding:0 .7rem;min-height:1.85rem;border-radius:.4rem;color:var(--muted);cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .1)}
+.stripbar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--rule);padding:0 2rem}
+.strip-wrap{max-width:calc(var(--col) - 4rem);margin:0 auto;display:flex;align-items:center;gap:.75rem;padding:.3rem 0}
+.strip-label{font:600 .75rem var(--sans);color:var(--muted);white-space:nowrap}
+/* one row always: with many messages the ticks get narrower instead of wrapping */
+#strip{flex:1;display:flex;min-width:0}
+.tick{flex:0 1 .9rem;min-width:2px;height:1.75rem;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:.2rem}
+.tick::before{content:'';width:2px;height:.75rem;border-radius:1px;background:var(--ink);opacity:.25;transition:height .12s,opacity .12s}
+.tick:hover::before,.tick:focus-visible::before{opacity:.8;height:1.1rem}
+.tick.on::before{opacity:1;height:1.2rem;width:3px;background:var(--clay)}
+#stripPos{font-size:.78rem;color:var(--muted);white-space:nowrap;min-width:4.5ch;text-align:right}
+#tip{position:fixed;z-index:30;max-width:22rem;background:var(--ink);color:var(--bg);font-size:.8125rem;line-height:1.4;padding:.45rem .65rem;border-radius:.45rem;pointer-events:none;box-shadow:var(--shadow)}
+#tip b{margin-right:.35rem;opacity:.65}
+#jump{position:absolute;right:1.4rem;bottom:1.2rem;box-shadow:var(--shadow);z-index:4}
+
+/* Spacing groups the conversation into exchanges: little space inside one (your message, Claude's work, its answer),
+   much more before the next of your messages (proximity) */
+.col{max-width:var(--col);margin:0 auto;padding:1.5rem 2rem 6rem;display:flex;flex-direction:column;gap:.75rem}
+/* Your messages: a warm bubble on the right, like claude.ai */
+.you{align-self:flex-end;max-width:88%;background:var(--you-bg);border-radius:1rem;padding:.65rem 1rem .75rem;margin-top:2.25rem;scroll-margin-top:3.5rem;font-size:.9375rem;line-height:1.6}
+.col>.you:first-child{margin-top:0}
+.you time{display:block;font-size:.72rem;color:var(--muted);margin-bottom:.15rem}
+.you-b{white-space:pre-wrap;word-break:break-word}
+.you pre.paste{font:.78rem/1.55 var(--mono);background:var(--raise);border-radius:.45rem;padding:.5rem .65rem;margin:.5rem 0 0;white-space:pre-wrap;max-height:15rem;overflow:auto}
+.att{display:block;font-size:.8rem;color:var(--muted);margin-top:.35rem}
+/* Claude's words in the serif */
+.reply{font:1.0625rem/1.7 var(--serif);color:var(--ink)}
+.cmd{font-size:.84rem;color:var(--muted)}
+.cmd code{color:var(--clay-ink);font-weight:600}
+.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--clay)}100%{box-shadow:0 0 0 3px transparent}}
+
+/* Tool calls: a run of them folds into one line ("Used 6 tools"); each tool opens to show input and output */
+.work{font-size:.84rem;line-height:1.5;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise)}
+.work>summary{display:flex;gap:.55rem;align-items:baseline;padding:.55rem .85rem;border-radius:var(--r);min-width:0}
+.work>summary:hover{background:var(--hover)}
+.w-main{color:var(--ink-2);font-weight:600;white-space:nowrap}
+.w-err{color:var(--err)}
+.w-names{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.steps{border-top:1px solid var(--rule);padding:.3rem 0}
+.step{border-radius:.4rem}
+.step>summary{display:flex;gap:.55rem;align-items:baseline;padding:.3rem .85rem;min-width:0}
+.step>summary:hover{background:var(--hover)}
+.mark{flex:none;width:.8rem;text-align:center;font-weight:700}
+.mark.ok{color:var(--ok)}.mark.bad{color:var(--err)}.mark.wait{color:var(--muted)}
+.step summary b{font:600 .78rem var(--mono);color:var(--ink);white-space:nowrap}
+.hint{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sbody{padding:.25rem .85rem .75rem 2.2rem}
+.sbody pre,.mbody pre.code{margin:0;font:.75rem/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:22rem;overflow:auto;background:var(--sunk);border:1px solid var(--rule);border-radius:.45rem;padding:.55rem .7rem}
+.sbody .btn{margin-top:.5rem}
+.olab{font-size:.75rem;color:var(--muted);margin:.6rem 0 .25rem}
+.out.bad pre{border-color:color-mix(in srgb,var(--err) 55%,var(--rule))}
+.out.bad .olab{color:var(--err)}
+pre .add,pre .del{display:block;min-height:1.6em;padding-left:1.4em;text-indent:-1.4em}
+pre .add{background:color-mix(in srgb,var(--ok) 14%,transparent)}
+pre .del{background:color-mix(in srgb,var(--err) 12%,transparent)}
+pre .add::before{content:'+ ';color:var(--ok)}
+pre .del::before{content:'− ';color:var(--err)}
+pre hr{border:0;border-top:1px dashed var(--rule-2);margin:.4rem 0}
+.todo{display:block;font-family:var(--sans);font-size:.84rem}
+.todo.completed{color:var(--muted);text-decoration:line-through}
+.todo.in_progress{font-weight:650}
+/* Questions Claude asked you, and plans it proposed: always visible */
+.card{border:1px solid var(--rule);border-left:3px solid var(--clay);border-radius:var(--r);background:var(--raise);padding:.75rem 1rem;font-size:.875rem}
+.card-h{font-weight:600;font-size:.78rem;color:var(--clay-ink);margin-bottom:.35rem}
+.card ul{margin:.25rem 0 .5rem;padding-left:1.2rem;color:var(--ink-2)}
+.card li span{color:var(--muted)}
+.card .ans{border-top:1px solid var(--rule);padding-top:.5rem;margin-top:.4rem;white-space:pre-wrap;color:var(--ink)}
+.card .ans:empty{display:none}
+.card .md{font:1rem/1.65 var(--serif)}
+
+/* Thinking, hidden context and injected text only show in Verbose; Summary hides tool calls too */
+.think,.sysmsg,.ctxi{display:none}
+body.mode-full .think,body.mode-full .sysmsg,body.mode-full .ctxi{display:block}
+/* Answers only: hide Claude's work and its in-between messages; keep its final answer to each of your messages
+   (and, while a session is still going, its latest message) */
+body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .reply:not(.final):not(.latest){display:none}
+.modehint{flex-basis:100%;font-size:.78rem;color:var(--muted);margin:-.1rem 0 0}
+.think{border-left:2px solid var(--ctx);padding:0 0 0 .9rem;color:var(--muted);font:italic .9375rem/1.65 var(--serif)}
+.steps .think{margin:.35rem .85rem .35rem 2.2rem}
+.label{display:block;font:600 .72rem var(--sans);font-style:normal;color:var(--ctx);margin-bottom:.1rem}
+.sysmsg{font:.75rem/1.6 var(--mono);color:var(--muted);border-left:2px solid var(--ctx);padding:0 0 0 .9rem;white-space:pre-wrap;word-break:break-word;max-height:18rem;overflow:auto}
+.sysmsg .label{font-family:var(--sans)}
+.ctxi{font-size:.8rem;border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r)}
+.ctxi>summary{display:flex;gap:.55rem;align-items:baseline;padding:.45rem .85rem;color:var(--muted)}
+.ctxi>summary b{color:var(--ctx);font-weight:600}
+.ctxi pre{margin:0;padding:0 .85rem .7rem;font:.75rem/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:20rem;overflow:auto}
+.turn{display:flex;align-items:center;gap:.9rem;font-size:.75rem;color:var(--muted);margin:.3rem 0}
+.turn::before,.turn::after{content:'';flex:1;border-top:1px solid var(--rule)}
+.turn b{color:var(--ink-2);font-weight:600}
+.note{font-size:.8rem;color:var(--muted)}
+.note.err{color:var(--err)}
+
+/* Markdown */
+.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}
+.md p{margin:0 0 .8em}
+.md h3,.md h4,.md h5,.md h6{font-weight:600;line-height:1.3;margin:1.3em 0 .45em}
+.md h3{font-size:1.25em}.md h4{font-size:1.1em}.md h5,.md h6{font-size:1em}
+.md ul,.md ol{margin:0 0 .8em;padding-left:1.4em}
+.md li{margin:.25em 0}.md li>p{margin:0}.md li>ul,.md li>ol{margin:.25em 0}
+.md li::marker{color:var(--muted)}
+.md .check{color:var(--muted)}
+.md blockquote{margin:0 0 .8em;padding:.05em 1em;border-left:3px solid var(--rule-2);color:var(--ink-2)}
+.md hr{border:0;border-top:1px solid var(--rule);margin:1.3em 0}
+.md a{color:var(--clay-ink);text-underline-offset:3px}
+.md :not(pre)>code{font-size:.82em;background:var(--sunk);border:1px solid var(--rule);border-radius:.3rem;padding:.05em .35em;word-break:break-word}
+.md table{border-collapse:collapse;margin:0 0 .8em;font:.84rem/1.5 var(--sans);display:block;overflow-x:auto;max-width:100%}
+.md th,.md td{border:1px solid var(--rule);padding:.35em .7em;text-align:left;vertical-align:top}
+.md th{background:var(--sunk);font-weight:600}
+.codeblock{margin:0 0 .8em;background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.codeblock .ch{display:flex;justify-content:space-between;align-items:center;padding:.25rem .35rem .25rem .85rem;border-bottom:1px solid var(--rule);font:.72rem var(--sans);color:var(--muted)}
+.codeblock pre{margin:0;padding:.7rem .85rem;overflow-x:auto}
+.codeblock code{font:.78rem/1.65 var(--mono);white-space:pre}
+
+/* ---------- Details rail: what Claude changed, read, ran and how full its context is ---------- */
+/* Each kind of information is its own card, so "files changed" never runs into "commands run" (common region) */
+#rail{width:20rem;overflow:auto;padding:0 0 1rem;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+body:not(.reading) #rail,body.rail-hidden #rail{display:none}
+.rail-head{display:flex;align-items:center;justify-content:space-between;padding:.3rem .2rem .1rem .5rem}
+.rail-head h2{font:600 .9rem var(--sans);margin:0}
+.rsec{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r);flex:none}
+.rsec>summary{display:flex;align-items:center;gap:.45rem;padding:.6rem .75rem;font:600 .8rem var(--sans);color:var(--ink-2);border-radius:var(--r)}
+.rsec>summary:hover{background:var(--hover)}
+.rsec>summary .count{margin-left:auto}
+.rbody{padding:0 .3rem .55rem}
+.rlist{list-style:none;margin:0;padding:0}
+.more{display:block;margin:.3rem .45rem 0;font:500 .75rem var(--sans);color:var(--clay-ink);background:none;border:0;padding:.2rem 0;cursor:pointer}
+.more:hover{text-decoration:underline}
+.rrow{display:flex;align-items:baseline;gap:.45rem;width:100%;text-align:left;border:0;background:none;padding:.3rem .45rem;border-radius:.4rem;cursor:pointer;font:.8rem/1.4 var(--sans);color:var(--ink-2)}
+.rrow:hover{background:var(--hover);color:var(--ink)}
+.rrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .p small{color:var(--muted);font-size:.72rem;margin-left:.3rem}
+.rrow .n{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.rrow .plus{color:var(--ok)}.rrow .minus{color:var(--err)}
+.rrow.bad .p{color:var(--err)}
+.rrow code{font-size:.72rem}
+.ctxbox{padding:0 .45rem .2rem}
+.ctxbig{font:500 1.35rem/1.1 var(--serif)}
+.ctxbig small{font:.78rem var(--sans);color:var(--muted);margin-left:.3rem}
+.spark{display:block;width:100%;height:2.6rem;margin:.45rem 0 .3rem}
+.spark polyline{fill:none;stroke:var(--clay);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.spark polygon{fill:var(--clay-soft)}
+.ctxnote{font-size:.75rem;color:var(--muted);line-height:1.45;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.3rem .7rem;font-size:.78rem;padding:0 .45rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere;display:flex;gap:.3rem;align-items:baseline;justify-content:space-between}
+.kv code{font-size:.72rem}
+.rempty{font-size:.78rem;color:var(--muted);padding:0 .45rem}
+
+/* ---------- Dialogs: setup panel (drawer), file changes, subagent transcripts, shortcuts ---------- */
+dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:1rem;box-shadow:0 20px 60px rgb(0 0 0 / .3);width:min(52rem,calc(100vw - 2rem));max-height:calc(100dvh - 3rem)}
+dialog::backdrop{background:rgb(20 20 19 / .4)}
+dialog[open]{display:flex;flex-direction:column}
+.dhead{display:flex;align-items:flex-start;gap:1rem;padding:1.1rem 1.3rem .9rem;border-bottom:1px solid var(--rule)}
+.dhead h2{font:500 1.35rem/1.25 var(--serif);margin:0}
+.dhead p{margin:.25rem 0 0;color:var(--muted);font-size:.8125rem;overflow-wrap:anywhere}
+.dhead .iconbtn{margin-left:auto}
+.mbody{overflow:auto;padding:1rem 1.3rem 1.4rem;display:flex;flex-direction:column;gap:.9rem}
+.change h3{font:600 .8rem var(--sans);margin:0 0 .35rem;display:flex;gap:.5rem;align-items:baseline}
+.change h3 span{font-weight:400;color:var(--muted)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.2rem;align-items:center;font-size:.875rem}
+.keys dt{text-align:right}.keys dd{margin:0;color:var(--ink-2)}
+#setup{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(66rem,100vw);border-radius:0;animation:slide .2s ease-out}
+@keyframes slide{from{transform:translateX(28px);opacity:0}}
+.k-settings{--c:var(--set-c)} .k-instructions{--c:var(--clay-ink)} .k-memory{--c:var(--mem)} .k-skills{--c:var(--ok)} .k-agents{--c:var(--ctx)} .k-commands{--c:var(--ink-2)} .k-plans{--c:var(--muted)} .k-folder{--c:var(--ink)}
+.pbody{flex:1;display:grid;grid-template-columns:15.5rem 1fr;min-height:0}
+#pfiles{overflow:auto;padding:.4rem .5rem 1rem;border-right:1px solid var(--rule);background:var(--side)}
+#pfiles h3{font:600 .75rem var(--sans);color:var(--c);margin:1rem .5rem .25rem;display:flex;align-items:center;gap:.4rem}
+#pfiles h3::before{content:'';width:.45rem;height:.45rem;border-radius:50%;background:var(--c)}
+#pfiles h4{font:500 .7rem var(--mono);color:var(--muted);margin:.6rem .55rem .1rem;overflow-wrap:anywhere}
+#pfiles button{display:block;width:100%;text-align:left;overflow-wrap:anywhere;border:0;border-left:3px solid transparent;border-radius:0 .4rem .4rem 0;background:none;padding:.38rem .6rem;font:.84rem var(--sans);color:var(--ink-2);cursor:pointer}
+#pfiles button:hover{background:var(--hover)}
+#pfiles button[aria-current=true]{background:var(--raise);border-left-color:var(--c);font-weight:600;color:var(--ink)}
+#pfiles button.missing{color:var(--muted);font-style:italic}
+#pfiles .none{font-size:.78rem;color:var(--muted);margin:.1rem .6rem}
+.viewer{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto}
+.vhead{display:flex;align-items:center;gap:.6rem;padding:1rem 1.3rem 0;min-width:0;flex-wrap:wrap}
+.kind{font:600 .7rem/1 var(--sans);color:var(--bg);background:var(--c);padding:.28rem .45rem;border-radius:.3rem;flex:none}
+#vpath{flex:1;min-width:0;font-size:.75rem;overflow-wrap:anywhere}
+#vhelp{margin:.45rem 1.3rem .8rem;color:var(--muted);font-size:.84rem}
+#vbody{margin:0 1.3rem 1.3rem;line-height:1.6}
+#vbody>.md,#vbody>pre{background:var(--raise);border:1px solid var(--rule);border-left:3px solid var(--c);border-radius:var(--r);padding:1rem 1.2rem}
+#vbody>.md{font:1rem/1.65 var(--serif)}
+#vbody>pre{margin:0;font:.78rem/1.65 var(--mono);white-space:pre-wrap;word-break:break-word}
+/* Settings explained: one row per setting, in plain words */
+.stable{width:100%;border-collapse:collapse;font-size:.84rem;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
+.stable th,.stable td{text-align:left;vertical-align:top;padding:.55rem .75rem;border-top:1px solid var(--rule)}
+.stable thead th{background:var(--sunk);font-weight:600;font-size:.75rem;color:var(--muted);border-top:0}
+.stable td:first-child{white-space:nowrap}
+.stable td:first-child code{font-size:.75rem;color:var(--ink)}
+.stable .desc{color:var(--ink-2)}
+.stable .vals{display:block;color:var(--muted);font-size:.75rem;margin-top:.2rem}
+.chip{display:inline-block;font:.72rem/1.4 var(--mono);background:var(--sunk);border:1px solid var(--rule);border-radius:.3rem;padding:.05rem .35rem;margin:.1rem .2rem .1rem 0;overflow-wrap:anywhere}
+.chip.on{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,var(--rule))}
+.chip.off{color:var(--muted)}
+.reveal{font:inherit;font-size:.72rem;background:none;border:0;color:var(--clay-ink);cursor:pointer;text-decoration:underline;padding:0 .2rem}
+.vsec{margin-top:1.4rem}
+.vsec h3{font:600 .9rem var(--sans);margin:0 0 .3rem}
+.vsec>p{margin:0 0 .6rem;color:var(--muted);font-size:.8125rem}
+.scope{font-size:.84rem;background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r);padding:.6rem .8rem;margin-bottom:1rem;color:var(--ink-2)}
+.fmap td:nth-child(3),.fmap td:nth-child(4){white-space:nowrap;color:var(--muted);text-align:right}
+
+/* Images Claude looked at (e.g. screenshots it took) and images you pasted, shown as pictures. Click one to see it big. */
+.shots{display:flex;flex-wrap:wrap;gap:.4rem}
+.shot{padding:0;border:1px solid var(--rule);border-radius:.5rem;background:var(--sunk);cursor:zoom-in;overflow:hidden;line-height:0}
+.shot:hover{border-color:var(--muted)}
+/* fixed size, so pictures that load later never push the page around (and jumps land exactly) */
+.shot img{display:block;height:7.5rem;width:10rem;object-fit:cover}
+.you .shots,.sbody .shots{margin-top:.5rem}
+body.mode-answers .work-shots{display:none}
+.rshots{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;padding:0 .45rem}
+.rshots .shot img{height:4.2rem;width:100%;max-width:none}
+.bigimg{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:.5rem;border:1px solid var(--rule);background:var(--sunk)}
+
+/* Warning shown when the server is older than the page */
+#stale{position:fixed;left:50%;top:.8rem;transform:translateX(-50%);z-index:50;max-width:min(42rem,calc(100vw - 2rem));background:var(--btn-bg);color:var(--btn-fg);padding:.65rem 1rem;border-radius:.6rem;font-size:.84rem;box-shadow:var(--shadow)}
+#stale code{background:rgb(255 255 255 / .2);border-radius:.25rem;padding:.05em .3em}
+
+/* Timeline (in Session details): blocks in the chart colour, a dotted gap for long breaks, a dark mark for compaction */
+.tl{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 2px;margin:.3rem 0 .35rem}
+.tl-b{flex:0 0 0;min-width:4px;height:1.4rem;border:0;padding:0;background:var(--chart);border-radius:3px;cursor:pointer;opacity:.75}
+.tl-b:hover{opacity:1}
+.tl-b.on{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+.tl-break{flex:none;width:10px;height:1.4rem;background:radial-gradient(circle,var(--muted) 1px,transparent 1.5px) center/10px 5px repeat-y}
+.tl-compact{flex:none;width:3px;height:1.4rem;border-radius:2px;background:var(--ink)}
+.tl-ends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:.45rem}
+.tl-key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin:.4rem 0 0}
+.tl-key span{display:inline-flex;align-items:center;gap:.3rem}
+.tl-key i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.tl-key .k-b{background:var(--chart);opacity:.75}
+.tl-key .k-br{background:radial-gradient(circle,var(--muted) 1px,transparent 1.5px) center/10px 5px repeat-y;width:8px}
+.tl-key .k-c{background:var(--ink);width:3px}
+.ctxnote b{color:var(--ink-2);font-weight:600}
+
+/* "Needs you": Claude asked a question, wants a plan approved, or seems to be waiting for your permission */
+.needs{flex:none;font:600 .68rem/1 var(--sans);color:var(--btn-fg);background:var(--btn-bg);border-radius:999px;padding:.22rem .45rem;white-space:nowrap}
+.needlist{list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.needlist a{display:inline-flex;align-items:center;gap:.5rem;color:var(--ink);text-decoration:none;font-size:.875rem}
+.needlist a:hover .t{text-decoration:underline}
+
+/* ---------- Usage ---------- */
+#usage{flex:1;overflow:auto}
+.u-top{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.u-top h1{font:500 1.75rem/1.2 var(--serif);margin:0 auto 0 0}
+.u-upd{font-size:.75rem;color:var(--muted)}
+.usum{font:400 1.2rem/1.55 var(--serif);margin:.9rem 0 .3rem;max-width:40em}
+.usum b{font-weight:600;color:var(--clay-ink)}
+.unote{font-size:.78rem;color:var(--muted);margin:0 0 1.4rem;max-width:52em}
+.ucard{position:relative;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:1rem 1.1rem 1.1rem;margin-bottom:.9rem;min-width:0}
+.ucard h2{font:600 .9rem var(--sans);margin:0 0 .1rem}
+.ucard>p{margin:0 0 1.4rem;font-size:.78rem;color:var(--muted)}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}
+/* Bars: thin, rounded at the data end, 2px apart, on a quiet baseline; hover any bar for its numbers */
+.bars{display:flex;align-items:flex-end;gap:2px;height:8.5rem;border-bottom:1px solid var(--rule-2);position:relative}
+.bar{flex:1;min-width:2px;height:100%;display:flex;align-items:flex-end}
+.bar i{display:block;width:100%;background:var(--chart);border-radius:4px 4px 0 0}
+.bar:hover i{filter:brightness(1.15)}
+.ymax{position:absolute;top:0;left:0;transform:translateY(-120%);font-size:.7rem;color:var(--muted)}
+.xlab{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:.35rem}
+.hbars{display:flex;flex-direction:column;gap:.5rem}
+.hrow{display:grid;grid-template-columns:minmax(5rem,10rem) 1fr auto;gap:.7rem;align-items:center;font-size:.8rem}
+.hrow .lab{display:flex;align-items:center;gap:.4rem;min-width:0}
+.hrow .lab span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .track{height:.6rem}
+.hrow .track i{display:block;height:100%;background:var(--chart);border-radius:0 4px 4px 0;min-width:2px}
+.hrow .val{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---------- Settings for this page ---------- */
+.prefs{display:flex;flex-direction:column;gap:1.4rem}
+.pref h3{font:600 .9rem var(--sans);margin:0 0 .5rem}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.35rem 0;font-size:.875rem;flex-wrap:wrap}
+.check{display:flex;gap:.6rem;align-items:flex-start;font-size:.875rem;padding:.35rem 0;cursor:pointer}
+.check input{margin:.2rem 0 0;accent-color:var(--clay-ink);width:1rem;height:1rem;flex:none}
+.check small{display:block;color:var(--muted);font-size:.78rem}
+.pnote{font-size:.78rem;color:var(--muted);margin:.4rem 0 0}
+.pwarn{font-size:.8rem;color:var(--err);margin:.4rem 0 0}
+
+/* ---------- Smaller screens ---------- */
+.phone-only{display:none}
+@media (max-width:1240px){
+  /* the rail becomes a drawer you open with "Details" */
+  #rail{position:fixed;top:0;right:0;bottom:0;z-index:20;box-shadow:-10px 0 40px rgb(0 0 0 / .2);background:var(--side);padding:.5rem}
+  body:not(.rail-open) #rail{display:none}
+  body.rail-hidden.rail-open #rail{display:flex}
+}
+@media (max-width:860px){
+  #app{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+  #main{border:0;border-radius:0}
+  body:not(.m-side) #side{display:none}
+  body.m-side #main{display:none}
+  .back,.phone-only{display:inline-flex}
+  #rail{width:min(22rem,100vw)}
+  .home-in{padding:1.4rem 1rem 3rem}
+  .sum{font-size:1.4rem}
+  .rhead{padding:.9rem 1rem .4rem}.stripbar{padding:0 1rem}
+  .col{padding:1.2rem 1rem 5rem}
+  #rtitle{font-size:1.35rem}
+  .meta{column-gap:.8rem}.meta>span+span::before{display:none}
+  .recent li{flex-wrap:wrap}
+  .ugrid{grid-template-columns:1fr}
+  .pbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #pfiles{max-height:32vh;border-right:0;border-bottom:1px solid var(--rule)}
+  .vhead{padding:.9rem 1rem 0}#vhelp{margin:.45rem 1rem .7rem}#vbody{margin:0 1rem 1rem}
+  .sbody{padding-left:.85rem}
+  .stable td:first-child{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<div id="app">
+  <nav id="side" aria-label="Sessions">
+    <div class="side-top">
+      <p class="brand">Claude Sessions</p>
+      <button class="navbtn" id="homeBtn" data-act="home" aria-current="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.2"/></svg>Overview</button>
+      <button class="navbtn" id="usageBtn" data-act="usage" aria-current="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 17h14M5.5 14V9M10 14V4.5M14.5 14v-6"/></svg>Usage</button>
+      <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+        <input id="search" type="search" placeholder="Search sessions" aria-label="Search sessions by title, message, folder or ID" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+    </div>
+    <div class="side-h"><span id="treeTitle">Folders</span><span><button data-act="expand-all">Open all</button><button data-act="collapse-all">Close all</button></span></div>
+    <div id="tree"></div>
+    <div class="side-foot">
+      <button class="navbtn" data-act="setup"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Claude setup</button>
+      <button class="navbtn" data-act="shortcuts"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6 12h8"/></svg>Shortcuts</button>
+      <button class="navbtn" data-act="settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 6h8M15.5 6h1M3.5 14h1M8.5 14h8"/><circle cx="13.5" cy="6" r="2"/><circle cx="6.5" cy="14" r="2"/></svg>Settings</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div id="home"></div>
+    <div id="usage" class="hidden"></div>
+
+    <div id="rview" class="hidden">
+      <div id="chat" tabindex="-1">
+        <header class="rhead">
+          <div class="rtopline"><button class="btn small back" data-act="back">← Sessions</button><span class="crumb" id="rfolder"></span></div>
+          <h1 id="rtitle"></h1>
+          <div class="meta" id="rmeta"></div>
+          <div class="ractions">
+            <button class="btn primary" data-act="resume" title="Copies a command that opens this session in Claude Code. Paste it into your terminal.">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg><span>Copy resume command</span></button>
+            <div class="seg" role="group" aria-label="What to show (Ctrl+O switches)" aria-describedby="modeHint">
+              <button data-mode="answers">Answers only</button>
+              <button data-mode="normal">Normal</button>
+              <button data-mode="full">Full context</button>
+            </div>
+            <span class="grow"></span>
+            <button class="btn" data-act="rail" id="railBtn" aria-controls="rail" title="What Claude changed, read and ran (D)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M10 2.5v11"/></svg>Details</button>
+            <p class="modehint" id="modeHint"></p>
+          </div>
+        </header>
+        <!-- the header scrolls away while you read; this strip stays pinned at the top -->
+        <div class="stripbar" id="stripWrap"><div class="strip-wrap"><span class="strip-label" aria-hidden="true">Your messages</span><div id="strip" role="toolbar" aria-label="Jump to one of your messages"></div><span id="stripPos" aria-live="polite"></span></div></div>
+        <div class="col" id="col"></div>
+      </div>
+      <button class="btn hidden" id="jump" data-act="latest">↓ Latest</button>
+    </div>
+  </main>
+
+  <aside id="rail" aria-label="Session details"></aside>
+</div>
+<div id="tip" class="hidden" role="tooltip"></div>
+<div id="announce" class="sr" aria-live="polite"></div>
+
+<dialog id="modal" aria-labelledby="mtitle">
+  <div class="dhead"><div><h2 id="mtitle"></h2><p id="msub"></p></div><button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="mbody" id="mbody"></div>
+</dialog>
+
+<dialog id="setup" aria-labelledby="ptitle">
+  <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>Everything Claude Code reads: settings, instructions, memory, skills, commands, plans, and what's inside your Claude folder.</p></div>
+    <button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="pbody">
+    <nav id="pfiles" aria-label="Files"></nav>
+    <section class="viewer">
+      <div class="vhead"><span class="kind" id="vkind"></span><code id="vpath"></code><button class="btn small" id="vcopy" data-act="copy">Copy path</button><button class="btn small hidden" id="vraw" data-act="raw">Show raw file</button></div>
+      <p id="vhelp"></p>
+      <div id="vbody"></div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+/* ---------- Basics ---------- */
+// Every API call carries this page's token; the server refuses requests without it
+const TOKEN=document.querySelector('meta[name=token]')?.content||'';
+// The server sends its version with every answer. An older server (still running from before an update) lacks
+// the newest features, so say so plainly instead of failing with "Not found".
+const UI_VERSION='4';
+async function getJSON(url){const r=await fetch(url,{headers:{'X-Token':TOKEN}});
+  if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`Server answered ${r.status}`);return j}
+function staleServer(){
+  if(document.getElementById('stale'))return;
+  const d=document.createElement('div');d.id='stale';d.setAttribute('role','alert');
+  d.innerHTML='This page was updated, but the server behind it is still the old version, so some parts won\'t work. Restart it by running <code>./startServer.sh</code> again (in the claude-ui folder).';
+  document.body.prepend(d);
+}
+const $=id=>document.getElementById(id);
+const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shq=s=>`'${String(s).replace(/'/g,`'\\''`)}'`; // quote for pasting into a shell
+const tilde=p=>String(p??'').replace(/^\/home\/[^/]+/,'~');
+const ID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
+const narrow=()=>matchMedia('(max-width:860px)').matches;
+const wide=()=>matchMedia('(min-width:1241px)').matches;
+
+// Text size: the root font size; every size on the page is in rem, so everything scales together
+const SIZES={small:15,medium:16,large:17.5};
+function setSize(k){if(!SIZES[k])k='medium';document.documentElement.style.fontSize=SIZES[k]+'px';store.set('size',k)}
+setSize(store.get('size'));
+
+const DAY=864e5;
+const plural=(n,w)=>`${n} ${n===1?w:/[^aeiou]y$/.test(w)?w.slice(0,-1)+'ies':w+'s'}`; // reply → replies, entry → entries
+const ago=t=>{const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.floor(s/60)+' min ago':s<86400?Math.floor(s/3600)+' h ago':s<604800?plural(Math.floor(s/86400),'day')+' ago':new Date(t).toLocaleDateString()};
+const dur=ms=>{const s=Math.max(0,Math.round(ms/1000));if(s<60)return s+'s';const m=Math.floor(s/60);
+  if(m<60)return `${m}m ${String(s%60).padStart(2,'0')}s`;const h=Math.floor(m/60);return h<24?`${h}h ${m%60}m`:`${Math.floor(h/24)}d ${h%24}h`};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+const midnight=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate()).getTime()};
+const when=t=>t>=midnight()?'today '+clock(t):t>=midnight()-DAY?'yesterday '+clock(t):new Date(t).toLocaleDateString([],{day:'numeric',month:'short'})+' '+clock(t);
+// Short time for the tree: 14:32 today, "Tue" this week, "3 Dec" this year, else with the year
+function stamp(t){const d=new Date(t);if(t>=midnight())return clock(t);if(t>=midnight()-6*DAY)return d.toLocaleDateString([],{weekday:'short'});
+  return d.toLocaleDateString([],d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})}
+const kb=n=>n<1e3?n+' B':n<1e6?Math.round(n/1e3)+' KB':n<1e9?(n/1e6).toFixed(1)+' MB':(n/1e9).toFixed(2)+' GB';
+const tok=n=>n<1e3?String(n):n<1e6?(n/1e3).toFixed(n<1e4?1:0)+'k':(n/1e6).toFixed(2)+'M';
+// claude-opus-5-5 → Opus 5.5, claude-sonnet-4-20250514 → Sonnet 4
+const modelName=m=>{const r=/^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(m||'');return r?r[1][0].toUpperCase()+r[1].slice(1)+' '+r[2]+(r[3]?'.'+r[3]:''):m||''};
+
+// Folders: each gets a stable hue from its path, so a project keeps its colour everywhere
+const hue=p=>{let h=0;for(const c of String(p))h=(h*31+c.charCodeAt(0))%360;return h};
+const folderOf=s=>s.cwd||s.project;
+const baseName=p=>{const t=tilde(p);return t==='~'?'Home':t.split('/').filter(Boolean).pop()||t};
+const LIVE_MS=90e3; // a session file written to this recently is probably open in a terminal
+const isLive=s=>Date.now()-s.mtime<LIVE_MS;
+function tally(n){const cap=40;return `<span class="tally" aria-hidden="true">${'<i></i>'.repeat(Math.min(n,cap))}${n>cap?`<i class="more">+${n-cap}</i>`:''}</span>`}
+const ICON_TERM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg>';
+const ICON_MEM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7z"/></svg>';
+const resumeCmd=s=>s.cwd?`cd ${shq(s.cwd)} && claude --resume ${s.id}`:`claude --resume ${s.id}`;
+const copyBtn=(t,label='Copy')=>`<button class="btn small" data-act="copy" data-copy="${esc(t)}">${label}</button>`;
+
+/* ---------- Sessions and the folder tree ---------- */
+let all=[],cur=null,lastSig='';
+const openFolders=new Set((()=>{try{return JSON.parse(store.get('openFolders')||'[]')}catch{return[]}})());
+const sig=()=>JSON.stringify(all.map(s=>[s.id,s.mtime,isLive(s),s.state,needs(s)]));
+
+// Is Claude waiting for you in this session? The server reads the state from the session's last message.
+// A tool that has been "running" for over 20 seconds with no change is often Claude Code waiting for your permission,
+// but it can also be a slow command, hence "may be". Older than 30 minutes counts as abandoned, not waiting.
+const NEED_MS=30*60e3,STUCK_MS=20e3;
+function needs(s){
+  const age=Date.now()-s.mtime;if(age>NEED_MS)return '';
+  if(s.state==='question')return 'Claude asked you a question';
+  if(s.state==='plan')return 'Claude wants you to approve a plan';
+  if(s.state==='tool'&&age>STUCK_MS)return 'Claude may be waiting for your permission';
+  return '';
+}
+// Desktop notifications (switch them on in Settings). They work while this page is open, also in a background tab.
+let prevStates=null;
+function checkNotify(){
+  const now=new Map(all.map(s=>[s.id,{state:s.state,need:needs(s)}]));
+  if(prevStates&&'Notification' in window&&Notification.permission==='granted'){
+    for(const s of all){const p=prevStates.get(s.id),n=now.get(s.id);if(!p)continue;
+      if(store.get('notifyDone')==='1'&&s.state==='done'&&p.state!=='done'&&Date.now()-s.mtime<NEED_MS)notify(s,'Claude finished');
+      else if(store.get('notifyNeeds')==='1'&&n.need&&n.need!==p.need)notify(s,n.need);}
+  }
+  prevStates=now;
+}
+function notify(s,title){
+  try{const n=new Notification(title,{body:s.title,tag:s.id,icon:document.querySelector('link[rel=icon]').href});
+    n.onclick=()=>{window.focus();location.hash=s.id;n.close()}}catch{}
+}
+
+async function load(){
+  try{all=await getJSON('/api/sessions')}catch(e){$('tree').innerHTML=`<p class="blank">Couldn't load your sessions: ${esc(e.message)}. Is the server still running?</p>`;return false}
+  if(!openFolders.size&&all[0])openFolders.add(folderOf(all[0])); // first visit: open the most recent folder
+  renderAll();checkNotify();return true;
+}
+function renderAll(){renderTree();if(!cur&&!$('home').classList.contains('hidden'))renderHome();lastSig=sig()}
+function folderList(){
+  const m=new Map();
+  for(const s of all){const p=folderOf(s);const f=m.get(p)||{path:p,sessions:[],msgs:0,mtime:0,live:false,hasMemory:false,memory:''};
+    f.sessions.push(s);f.msgs+=s.prompts;f.mtime=Math.max(f.mtime,s.mtime);f.live||=isLive(s);if(s.hasMemory){f.hasMemory=true;f.memory=s.memory}m.set(p,f)}
+  const list=[...m.values()],seen={};for(const f of list)seen[baseName(f.path)]=(seen[baseName(f.path)]||0)+1;
+  // Two folders with the same name show their parent too, so you can tell them apart
+  for(const f of list){const b=baseName(f.path);f.label=esc(b);if(seen[b]>1){const parts=tilde(f.path).split('/');f.label=`<small>${esc(parts.at(-2)||'')}/</small>${esc(b)}`}}
+  return list;
+}
+const memBtn=f=>f.hasMemory?`<button class="fmem" data-act="memory" data-path="${esc(f.memory)}" title="Claude's memory for ${esc(baseName(f.path))}" aria-label="Open Claude's memory for ${esc(baseName(f.path))}">${ICON_MEM}</button>`:'';
+const matches=(s,q)=>!q||[s.title,s.firstPrompt,s.lastPrompt,s.cwd,s.id].join(' ').toLowerCase().includes(q);
+function renderTree(){
+  const q=$('search').value.trim().toLowerCase();
+  const focus=document.activeElement?.closest?.('#tree [data-id],#tree [data-folder]');
+  const fkey=focus?.dataset.id||focus?.dataset.folder;
+  let found=0;
+  $('tree').innerHTML=folderList().map(f=>{
+    const ss=f.sessions.filter(s=>matches(s,q));if(q&&!ss.length)return '';found+=ss.length;
+    const isOpen=!!q||openFolders.has(f.path);
+    return `<div class="tf" style="--h:${hue(f.path)}"><div class="tf-row"><button class="tf-h" data-act="toggle" data-folder="${esc(f.path)}" aria-expanded="${isOpen}" title="${esc(tilde(f.path))}">
+      <span class="chev"></span><span class="sw"></span><span class="fname">${f.label}</span>${f.live?'<span class="pulse" title="A session here is active right now"></span>':''}<span class="count">${ss.length}</span></button>${memBtn(f)}</div>
+      ${isOpen?`<ul class="tf-list">${ss.map(treeItem).join('')}</ul>`:''}</div>`}).join('')
+    ||`<p class="blank">${q?`No sessions match “${esc(q)}”.`:'No sessions yet. Start one in the terminal with <code>claude</code>.'}</p>`;
+  $('treeTitle').textContent=q?`${plural(found,'match')}`:'Folders';
+  if(fkey)document.querySelector(`#tree [data-id="${CSS.escape(fkey)}"],#tree [data-folder="${CSS.escape(fkey)}"]`)?.focus();
+}
+function treeItem(s){const need=needs(s);
+  return `<li><a class="ts" href="#${esc(s.id)}" data-id="${esc(s.id)}" title="${esc(s.title)} · ${plural(s.prompts,'message')} · last active ${esc(new Date(s.mtime).toLocaleString())}"${s.id===cur?' aria-current="page"':''}>
+    <span class="t">${esc(s.title)}</span>${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isLive(s)?'<span class="pulse" title="Active now"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
+function saveFolders(){store.set('openFolders',JSON.stringify([...openFolders]));renderTree()}
+function toggleFolder(p,force){(force??!openFolders.has(p))?openFolders.add(p):openFolders.delete(p);saveFolders()}
+function revealFolder(p){if(p&&!openFolders.has(p))toggleFolder(p,true);else renderTree();
+  requestAnimationFrame(()=>document.querySelector(`#tree [data-id="${CSS.escape(cur||'')}"]`)?.scrollIntoView({block:'nearest'}))}
+
+// Keep everything fresh ("Active" dots, "Needs you", new sessions); only redraws when something changed.
+// In a background tab it keeps checking only if notifications are on.
+setInterval(async()=>{
+  if(document.hidden&&store.get('notifyDone')!=='1'&&store.get('notifyNeeds')!=='1')return;
+  try{all=await getJSON('/api/sessions')}catch{return}
+  if(sig()!==lastSig)renderAll();
+  checkNotify();
+},5000);
+
+/* ---------- Overview ---------- */
+let glance=null; // your setup at a glance, loaded once per visit to the overview
+function renderHome(){
+  const fs=folderList(),msgs=all.reduce((a,s)=>a+s.prompts,0),live=all.filter(isLive).length,h=new Date().getHours();
+  const greet=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',waiting=all.filter(needs);
+  const row=s=>`<li style="--h:${hue(folderOf(s))}"><a class="rmain" href="#${esc(s.id)}">
+      <span class="rtop"><span class="sw"></span>${esc(baseName(folderOf(s)))} · ${esc(ago(s.mtime))}${isLive(s)?' <span class="live">Active</span>':''}</span>
+      <span class="rt">${esc(s.title)}</span><span class="rl">${esc(s.lastPrompt||s.firstPrompt||'No messages')}</span></a>
+      <button class="iconbtn" data-act="copy" data-copy="${esc(resumeCmd(s))}" title="Copy resume command" aria-label="Copy resume command for ${esc(s.title)}">${ICON_TERM}</button></li>`;
+  $('home').innerHTML=`<div class="home-in">
+    <div class="home-top"><p class="greet">${greet}</p>
+      <button class="btn primary phone-only" data-act="browse">Browse sessions</button></div>
+    <p class="sum">${all.length?`<b>${all.length}</b> session${all.length===1?'':'s'} in <b>${fs.length}</b> folder${fs.length===1?'':'s'}, and <b>${msgs}</b> message${msgs===1?'':'s'} from you.`:'No sessions yet. Start one in the terminal with <code>claude</code> and it shows up here.'}</p>
+    ${live?`<span class="live">${live} active right now</span>`:''}
+    ${waiting.length?`<ul class="needlist">${waiting.map(s=>`<li><a href="#${esc(s.id)}"><span class="needs">Needs you</span><span class="t">${esc(s.title)}</span><span class="muted">${esc(needs(s))}</span></a></li>`).join('')}</ul>`:''}
+    ${all.length?`<section><h2>Recent <span>Your latest sessions. Every folder is in the sidebar.</span></h2><ul class="recent">${all.slice(0,6).map(row).join('')}</ul></section>`:''}
+    <section><h2>Your setup <span>What every session starts with</span></h2><div class="glance" id="glance">${glance?glanceHtml(glance):'<span class="muted">Loading…</span>'}</div></section>
+  </div>`;
+}
+async function loadGlance(){
+  try{
+    const [groups,settings]=await Promise.all([getJSON('/api/config?cwd='),getJSON('/api/file?path='+encodeURIComponent('~/.claude/settings.json'))]);
+    let s={};try{s=JSON.parse(settings.content||'{}')}catch{}
+    const count=k=>(groups.find(g=>g.kind===k)?.items||[]).filter(i=>i.exists).length;
+    const effort=s.modelSettings&&Object.values(s.modelSettings).find(v=>v?.effortLevel)?.effortLevel||s.effortLevel;
+    glance={model:s.model||'default',effort:effort||'default',mode:s.permissions?.defaultMode||'default',
+      plugins:Object.values(s.enabledPlugins||{}).filter(Boolean).length,claudeMd:count('instructions'),memory:count('memory'),skills:count('skills'),plans:count('plans'),
+      settingsPath:groups[0]?.items[0]?.path};
+  }catch{glance={error:true}}
+  if($('glance'))$('glance').innerHTML=glanceHtml(glance);
+}
+function glanceHtml(g){
+  if(g.error)return '<span class="muted">Couldn\'t read your settings.</span>';
+  const b=(label,val,sel)=>`<button data-act="setup" data-path="${esc(sel||'')}"><span>${label}</span><b>${esc(val)}</b></button>`;
+  return b('Model',g.model,g.settingsPath)+b('Effort',g.effort,g.settingsPath)+b('Permission mode',g.mode,g.settingsPath)+b('Plugins on',g.plugins,g.settingsPath)
+    +b('CLAUDE.md files',g.claudeMd,'kind:instructions')+b('Memory notes',g.memory,'kind:memory')+b('Skills',g.skills,'kind:skills')+b('Plans',g.plans,'kind:plans');
+}
+// The main area shows one of three views: the overview, the usage page, or a session
+function showView(v){
+  for(const id of ['home','usage','rview'])$(id).classList.toggle('hidden',id!==v);
+  $('homeBtn').setAttribute('aria-current',String(v==='home'));$('usageBtn').setAttribute('aria-current',String(v==='usage'));
+  document.body.classList.toggle('reading',v==='rview');if(v!=='rview')document.body.classList.remove('m-side','rail-open');
+}
+function showHome(){cur=null;view++;showView('home');document.title='Claude Sessions';renderTree();renderHome();loadGlance()}
+
+/* ---------- Usage ---------- */
+// Added up from every session file: your messages, and how many tokens Claude wrote and read, per day, hour, project and model.
+let usageData=null,usageAt=0,usagePeriod=store.get('usagePeriod')||'30';
+async function showUsage(){
+  cur=null;view++;showView('usage');document.title='Usage · Claude Sessions';renderTree();
+  if(!usageData)$('usage').innerHTML='<div class="home-in"><p class="note">Adding up your usage…</p></div>';
+  await loadUsage();
+}
+async function loadUsage(){
+  try{usageData=await getJSON('/api/usage');usageAt=Date.now()}
+  catch(e){$('usage').innerHTML=`<div class="home-in"><p class="note err">Couldn't load your usage: ${esc(e.message)}</p></div>`;return}
+  if(!$('usage').classList.contains('hidden'))renderUsage();
+}
+function renderUsage(){
+  const U=usageData,P=usagePeriod,today=midnight(),key=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+  const first=Object.keys(U.days).sort()[0],firstT=first?new Date(first+'T00:00').getTime():today;
+  const nDays=P==='all'?Math.max(1,Math.round((today-firstT)/DAY)+1):+P,start=today-(nDays-1)*DAY;
+  const dayList=[];for(let i=0;i<nDays;i++){const t=start+i*DAY;dayList.push({t,k:key(t)})}
+  const inRange=new Set(dayList.map(d=>d.k)),E={prompts:0,out:0,read:0,replies:0,h:Array(24).fill(0),m:{}};
+  const sum=(a,b)=>{a.prompts+=b.prompts||0;a.out+=b.out||0;a.read+=b.read||0;a.replies+=b.replies||0;b.h?.forEach((n,i)=>a.h[i]+=n);for(const[m,n]of Object.entries(b.m||{}))a.m[m]=(a.m[m]||0)+n;return a};
+  const total=dayList.reduce((a,d)=>sum(a,U.days[d.k]||{}),structuredClone(E));
+  // Long periods are shown per week so the bars stay readable
+  const weekly=nDays>92,buckets=[];
+  for(const d of dayList){const b=U.days[d.k]||{};
+    if(weekly&&buckets.length&&new Date(d.t).getDay()!==1){sum(buckets.at(-1),b);buckets.at(-1).end=d.t}
+    else buckets.push(Object.assign(sum(structuredClone(E),b),{t:d.t,end:d.t}))}
+  const sessions=all.filter(s=>s.mtime>=start).length,label=P==='all'?'Since your first session':`In the last ${nDays} days`;
+  const fmtDay=t=>new Date(t).toLocaleDateString([],{weekday:weekly?undefined:'short',day:'numeric',month:'short'});
+  // Vertical bars with a hover tip per bar, plus a table for screen readers
+  const vbars=(list,val,tip,labels,name)=>{const max=Math.max(1,...list.map(val));
+    return `<div class="bars" role="img" aria-label="${esc(name)}"><span class="ymax">${max.toLocaleString()}</span>${list.map((b,i)=>`<div class="bar" data-tip="${esc(tip(b,i))}"><i style="height:${val(b)/max*100}%"></i></div>`).join('')}</div>
+      <div class="xlab" aria-hidden="true">${labels.map(l=>`<span>${esc(l)}</span>`).join('')}</div>
+      <div class="sr"><table><caption>${esc(name)}</caption>${list.map((b,i)=>`<tr><td>${esc(tip(b,i))}</td></tr>`).join('')}</table></div>`}; // the same numbers for screen readers (a table ignores the hiding styles itself, so it sits in a hidden box)
+  // Horizontal bars for "which project / which model"; more than 8 rows fold into "Other"
+  const hbars=(rows,unit)=>{rows=rows.filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+    if(rows.length>8){const rest=rows.splice(7);rows.push({label:`Other (${rest.length})`,v:rest.reduce((a,r)=>a+r.v,0),extra:''})}
+    const max=Math.max(1,...rows.map(r=>r.v));
+    return rows.length?`<div class="hbars">${rows.map(r=>`<div class="hrow" data-tip="${esc(`${r.full||r.label}: ${r.v.toLocaleString()} ${unit}${r.extra?' · '+r.extra:''}`)}"><span class="lab">${r.h!=null?`<span class="sw" style="--h:${r.h}"></span>`:''}<span>${esc(r.label)}</span></span><span class="track"><i style="width:${r.v/max*100}%"></i></span><span class="val">${unit==='tokens'?tok(r.v):r.v.toLocaleString()}</span></div>`).join('')}</div>`:'<p class="note">Nothing in this period.</p>'};
+  const projects=U.projects.map(p=>{let v=0,out=0;for(const[d,x]of Object.entries(p.days))if(inRange.has(d)){v+=x.prompts;out+=x.out}
+    return{label:baseName(p.path),full:tilde(p.path),v,h:hue(p.path),extra:`Claude wrote ${tok(out)} tokens`}});
+  const models=Object.entries(total.m).map(([m,v])=>({label:modelName(m)||m,v}));
+  const xl=buckets.length>1?[fmtDay(buckets[0].t),fmtDay(buckets[Math.floor(buckets.length/2)].t),fmtDay(buckets.at(-1).t)]:[fmtDay(buckets[0].t)];
+  $('usage').innerHTML=`<div class="home-in">
+    <div class="u-top"><h1>Usage</h1>
+      <div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['all','All time']].map(([k,l])=>`<button data-period="${k}" aria-pressed="${k===P}">${l}</button>`).join('')}</div>
+      <button class="btn" data-act="usage-refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/></svg>Refresh</button>
+      <span class="u-upd">Updated ${esc(clock(usageAt))}</span></div>
+    <p class="usum">${label} you sent <b>${total.prompts.toLocaleString()}</b> message${total.prompts===1?'':'s'} in <b>${sessions}</b> session${sessions===1?'':'s'}. Claude replied <b>${total.replies.toLocaleString()}</b> times, wrote <b>${tok(total.out)}</b> tokens and read <b>${tok(total.read)}</b>.</p>
+    <p class="unote">"Read" is so much bigger because Claude re-reads the whole conversation (from a cache) for every reply. Your plan's limits are not stored on your computer, so they can't be shown here.</p>
+    <div class="ucard"><h2>Your messages ${weekly?'per week':'per day'}</h2><p>Hover a bar for that ${weekly?'week':'day'}'s numbers.</p>
+      ${vbars(buckets,b=>b.prompts,b=>`${weekly?'Week of ':''}${fmtDay(b.t)}: ${plural(b.prompts,'message')} · Claude wrote ${tok(b.out)} tokens`,xl,`Your messages ${weekly?'per week':'per day'}`)}</div>
+    <div class="ugrid">
+      <div class="ucard"><h2>Time of day</h2><p>When you send messages.</p>
+        ${vbars(total.h.map((n,h)=>({n,h})),b=>b.n,b=>`${String(b.h).padStart(2,'0')}:00–${String(b.h+1).padStart(2,'0')}:00: ${plural(b.n,'message')}`,['00:00','06:00','12:00','18:00','23:00'],'Your messages by hour of day')}</div>
+      <div class="ucard"><h2>Models</h2><p>Tokens Claude wrote, per model.</p>${hbars(models,'tokens')}</div>
+    </div>
+    <div class="ucard"><h2>Projects</h2><p>Your messages per folder.</p>${hbars(projects,'messages')}</div>
+  </div>`;
+}
+/* ---------- Markdown ---------- */
+// A small Markdown renderer. Everything is HTML-escaped first, and only known patterns then become tags,
+// so a reply can never inject its own HTML into this page.
+function mdInline(s){
+  const keep=[],stash=h=>`\u0000${keep.push(h)-1}\u0000`; // finished pieces are parked so later rules can't touch them
+  const link=(u,t)=>stash(`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`);
+  return esc(s)
+    .replace(/`([^`\n]+)`/g,(_,c)=>stash(`<code>${c}</code>`))
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,t,u)=>link(u,t))
+    .replace(/(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,(_,p,u)=>p+link(u,u))
+    .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g,'<strong>$1</strong>')
+    .replace(/__(?=\S)([^\n]*?\S)__/g,'<strong>$1</strong>')
+    .replace(/(^|[^*\w])\*(?=[^\s*])([^*\n]*?[^\s*])?\*(?![*\w])/g,(m,p,t)=>t===undefined?m:`${p}<em>${t}</em>`)
+    .replace(/~~(?=\S)([^\n]*?\S)~~/g,'<del>$1</del>')
+    .replace(/\u0000(\d+)\u0000/g,(_,i)=>keep[i]);
+}
+const codeBlock=(code,lang)=>`<div class="codeblock"><div class="ch"><span>${esc(lang||'code')}</span>${copyBtn(code)}</div><pre><code>${esc(code)}</code></pre></div>`;
+const LI=/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/,HR=/^\s{0,3}([-*_])(\s*\1){2,}\s*$/,FENCE=/^\s*(`{3,}|~{3,})\s*([\w+#.-]*)/;
+const TSEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+function md(src){
+  const L=String(src??'').replace(/\r\n?/g,'\n').split('\n'),out=[];let para=[],i=0,m;
+  const flush=()=>{if(para.length)out.push(`<p>${para.map(mdInline).join('<br>')}</p>`);para=[]};
+  while(i<L.length){
+    const l=L[i];
+    if(m=FENCE.exec(l)){flush();const end=m[1],code=[];i++;
+      while(i<L.length&&!L[i].trim().startsWith(end))code.push(L[i++]);i++;
+      out.push(codeBlock(code.join('\n'),m[2]));continue}
+    if(!l.trim()){flush();i++;continue}
+    if(m=/^\s{0,3}(#{1,6})\s+(.*?)[\s#]*$/.exec(l)){flush();const h=Math.min(m[1].length+2,6);out.push(`<h${h}>${mdInline(m[2])}</h${h}>`);i++;continue}
+    if(HR.test(l)){flush();out.push('<hr>');i++;continue}
+    if(/^\s{0,3}>/.test(l)){flush();const q=[];while(i<L.length&&/^\s{0,3}>/.test(L[i]))q.push(L[i++].replace(/^\s{0,3}>\s?/,''));
+      out.push(`<blockquote>${md(q.join('\n'))}</blockquote>`);continue}
+    if(l.includes('|')&&/[|]/.test(L[i+1]||'')&&TSEP.test(L[i+1])){flush();
+      const cells=r=>r.trim().replace(/^\|/,'').replace(/\|$/,'').split('|').map(c=>c.trim());
+      const al=cells(L[i+1]).map(c=>c.endsWith(':')?(c.startsWith(':')?'center':'right'):'');
+      const cell=(tag,c,k)=>`<${tag}${al[k]?` style="text-align:${al[k]}"`:''}>${mdInline(c)}</${tag}>`;
+      let h=`<table><thead><tr>${cells(l).map((c,k)=>cell('th',c,k)).join('')}</tr></thead><tbody>`;i+=2;
+      while(i<L.length&&L[i].includes('|'))h+=`<tr>${cells(L[i++]).map((c,k)=>cell('td',c,k)).join('')}</tr>`;
+      out.push(h+'</tbody></table>');continue}
+    if(m=LI.exec(l)){flush();const blk=[],base=m[1].length,num=/\d/.test(m[2]);
+      while(i<L.length){const x=L[i],n=LI.exec(x);
+        if(n&&n[1].length<=base+1&&/\d/.test(n[2])!==num)break; // bullets → numbers (or back) starts a new list
+        if(n||(x.trim()&&/^\s/.test(x)))blk.push(L[i++]); // an item, or an indented line belonging to one
+        else if(!x.trim()&&/^(\s*([-*+]|\d{1,9}[.)])\s|\s+\S)/.test(L[i+1]||''))blk.push(L[i++]); // blank line inside the list
+        else break}
+      out.push(mdList(blk));continue}
+    para.push(l);i++;
+  }
+  flush();return out.join('');
+}
+// Items at the list's own indent start a new <li>; deeper lines belong to the item above and are rendered recursively
+function mdList(blk){
+  const first=LI.exec(blk[0]),base=first[1].length,ordered=/\d/.test(first[2]),n=parseInt(first[2]);
+  const items=[];
+  for(const x of blk){const m=LI.exec(x);
+    if(m&&m[1].length<=base+1)items.push({t:m[3],sub:[]});
+    else items.at(-1).sub.push(x.replace(new RegExp(`^\\s{0,${base+3}}`),''))}
+  const li=it=>{const c=/^\[([ xX])\]\s+/.exec(it.t);
+    const t=c?`<span class="check">${c[1]===' '?'☐':'☑'}</span> ${mdInline(it.t.slice(c[0].length))}`:mdInline(it.t);
+    const sub=it.sub.join('\n');return `<li>${t}${sub.trim()?md(sub):''}</li>`};
+  const tag=ordered?'ol':'ul';
+  return `<${tag}${ordered&&n!==1?` start="${n}"`:''}>${items.map(li).join('')}</${tag}>`;
+}
+
+/* ---------- Drawing a transcript ---------- */
+// Text Claude Code injects into the user turn (not typed by you). Pasted text is yours, so it's not listed here.
+const INJECTED=/^\s*(<(local-command-|command-(name|message|args)|system-reminder|task-notification|user-prompt-submit-hook)|\[Request interrupted)/;
+const PASTE=/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g;
+const PASTE_HTML=/&lt;pasted_content[\s\S]*?&gt;([\s\S]*?)&lt;\/pasted_content[\s\S]*?&gt;/g;
+const preview=t=>String(t).replace(PASTE,' [pasted text] ').replace(/\s+/g,' ').trim().slice(0,140);
+// The text of a prompt you typed, '' for anything else (tool results, injected text). Same rule as the server's promptText.
+// Must match exactly what render() draws as one of your messages, so message N, tick N and timeline block N line up
+function promptOf(m){
+  if(m.type!=='user'||m.isMeta||m.isCompactSummary)return '';
+  const c=m.message?.content,blocks=typeof c==='string'?[{type:'text',text:c}]:Array.isArray(c)?c.filter(Boolean):[];
+  const t=blocks.filter(b=>b.type==='text').map(b=>String(b.text??'')).join('\n\n');
+  if(INJECTED.test(t))return '';
+  return t.trim()?t:blocks.some(b=>imgSrc(b))?'(image)':'';
+}
+// R is where drawing goes: the main conversation, or a subagent's transcript in a dialog.
+// hist tracks what's drawn so live updates only add what's new: lines drawn, the running turn,
+// the open tool group, tool calls by id (to attach results and to jump to them), and your prompts.
+let R,mainR,agentByTool=new Map();
+// turns: one entry per exchange for the timeline: when you sent it, when Claude's last reply came, compacted just before?
+const newHist=()=>({n:0,turnStart:0,lastTs:0,group:null,steps:new Map(),prompts:[],turns:[],compacted:false});
+const put=e=>{R.col.appendChild(e);return e};
+
+// Images in a transcript are stored inline as base64. Only real image types are turned into pictures.
+const imgSrc=b=>{const s=b?.source;return b?.type==='image'&&s?.type==='base64'&&/^image\/(png|jpeg|gif|webp)$/.test(s.media_type)&&typeof s.data==='string'?`data:${s.media_type};base64,${s.data}`:''};
+const shotItems=(srcs,cap,id='')=>srcs.map(src=>`<button class="shot" data-act="image" data-cap="${esc(cap)}" data-id="${esc(id)}" title="${esc(cap)} · click to enlarge"><img src="${src}" alt="${esc(cap)}" loading="lazy"></button>`).join('');
+const shotsHtml=(srcs,cap)=>`<div class="shots">${shotItems(srcs,cap)}</div>`;
+function addPrompt(t,ts,imgs){
+  R.hist.group=null;
+  const i=R.hist.prompts.length,d=el('section','you');
+  // In a subagent's transcript the "user" is the main Claude handing it a task, not you
+  d.innerHTML=`<time${ts?` datetime="${new Date(ts).toISOString()}" title="${esc(new Date(ts).toLocaleString())}"`:''}>${R.main?'':'Task from Claude · '}${ts?esc(when(ts)):''}</time>`
+    +`<div class="you-b">${esc(t).replace(PASTE_HTML,(_,b)=>`<pre class="paste">${b.trim()}</pre>`).trim()}${imgs.length?shotsHtml(imgs,R.main?'Image you sent':'Image in the task'):''}</div>`;
+  put(d);R.hist.prompts.push({el:d,text:preview(t)||'(image)'});
+  if(R.main){const b=el('button','tick');b.type='button';b.dataset.i=i;b.tabIndex=-1;b.setAttribute('aria-label',`Message ${i+1}: ${R.hist.prompts[i].text}`);$('strip').appendChild(b)}
+}
+// The newest reply is marked "latest"; when the exchange ends, its last reply is marked "final" (that's what Answers only shows)
+function addReply(t){const h=R.hist;h.group=null;const d=put(el('div','reply md latest',md(t)));h.lastReply?.classList.remove('latest');h.lastReply=d}
+function addThinking(t){const d=el('div','think md','<span class="label">Thinking</span>'+md(t));(R.hist.group?.querySelector('.steps')||R.col).appendChild(d)}
+// Slash commands you ran show as a short line; their output and other injected text is hidden context
+function addInjected(t,compact){
+  if(compact){put(el('div','turn','Conversation compacted here'));put(el('div','sysmsg','<span class="label">Summary Claude got instead of the earlier messages</span>'+esc(t)));return}
+  const cmd=/<command-name>\s*([^<]*?)\s*<\/command-name>/.exec(t),args=/<command-args>([^<]*)<\/command-args>/.exec(t);
+  if(cmd&&cmd[1]){R.hist.group=null;put(el('div','cmd',`You ran <code>${esc(cmd[1])}</code>${args&&args[1].trim()?' '+esc(args[1].trim()):''}`));return}
+  put(el('div','sysmsg','<span class="label">Added by Claude Code</span>'+esc(t)));
+}
+
+// A run of tool calls folds into one "Used N tools" line; each result is attached to the call it answers
+function group(){
+  if(R.hist.group)return R.hist.group;
+  const g=el('details','work','<summary><span class="chev"></span><span class="w-main"></span><span class="w-names"></span></summary><div class="steps"></div>');
+  g.counts={};g.n=0;g.err=0;put(g);return R.hist.group=g;
+}
+function updGroup(g){
+  g.querySelector('.w-main').innerHTML=`Used ${plural(g.n,'tool')}${g.err?` <span class="w-err">· ${g.err} failed</span>`:''}`;
+  g.querySelector('.w-names').textContent=Object.entries(g.counts).map(([k,v])=>v>1?`${k} ×${v}`:k).join(' · ');
+}
+const toolHint=(i={})=>String(i.description||i.command||i.file_path||i.notebook_path||i.pattern||i.url||i.query||i.skill||i.prompt||'').split('\n')[0].slice(0,120);
+const shortTool=n=>n.startsWith('mcp__')?n.split('__').slice(1).join(' › '):n;
+// Edits as a diff (− removed, + added), Bash as the command, TodoWrite as a checklist, everything else as JSON
+const diff=(a,b)=>[...(a?String(a).split('\n').map(l=>`<span class="del">${esc(l)}</span>`):[]),...String(b??'').split('\n').map(l=>`<span class="add">${esc(l)}</span>`)].join('');
+const TODO_ICON={completed:'✓',in_progress:'▸',pending:'○'};
+const todoHtml=todos=>todos.map(t=>`<span class="todo ${esc(t?.status)}">${TODO_ICON[t?.status]||'○'} ${esc(t?.content)}</span>`).join('');
+function toolInput(b){const i=b.input||{};
+  if(b.name==='Edit'&&typeof i.old_string==='string')return diff(i.old_string,i.new_string);
+  if(b.name==='MultiEdit'&&Array.isArray(i.edits))return i.edits.map(e=>diff(e?.old_string,e?.new_string)).join('<hr>');
+  if(b.name==='Write'&&typeof i.content==='string')return diff('',i.content);
+  if(b.name==='Bash'&&typeof i.command==='string')return esc('$ '+i.command);
+  if(b.name==='TodoWrite'&&Array.isArray(i.todos))return todoHtml(i.todos);
+  return esc(JSON.stringify(i,null,2));
+}
+function addTool(b){
+  const i=b.input||{};
+  // Questions Claude asked you and plans it proposed are decisions, so they stay visible as cards
+  if(b.name==='AskUserQuestion'&&Array.isArray(i.questions)){
+    R.hist.group=null;
+    const d=put(el('div','card',`<div class="card-h">Claude asked you</div>${i.questions.map(q=>`<div><b>${esc(q?.question)}</b><ul>${(q?.options||[]).map(o=>`<li>${esc(o?.label)}${o?.description?` <span>— ${esc(o.description)}</span>`:''}</li>`).join('')}</ul></div>`).join('')}<div class="ans"></div>`));
+    if(b.id)R.hist.steps.set(b.id,{card:d});return;
+  }
+  if(b.name==='ExitPlanMode'&&typeof i.plan==='string'){
+    R.hist.group=null;
+    const d=put(el('div','card',`<div class="card-h">Claude's plan</div><div class="md">${md(i.plan)}</div><div class="ans"></div>`));
+    if(b.id)R.hist.steps.set(b.id,{card:d});return;
+  }
+  const g=group(),s=el('details','step');
+  const agent=R.main&&b.id&&agentByTool.get(b.id);
+  s.innerHTML=`<summary><span class="mark wait" title="No result yet" aria-hidden="true">·</span><b>${esc(shortTool(b.name))}</b><span class="hint">${esc(toolHint(i))}</span></summary>`
+    +`<div class="sbody"><pre>${toolInput(b)}</pre>${agent?`<button class="btn small" data-act="subagent" data-agent="${esc(agent)}">Open everything this subagent did</button>`:''}</div>`;
+  g.querySelector('.steps').appendChild(s);g.n++;const short=shortTool(b.name).split(' › ')[0];g.counts[short]=(g.counts[short]||0)+1;updGroup(g);
+  if(b.id)R.hist.steps.set(b.id,{s,g});
+}
+function resultText(c){return c==null?'':typeof c==='string'?c:Array.isArray(c)?c.map(x=>x?.type==='image'?'[image]':x?.text??JSON.stringify(x)).join('\n'):JSON.stringify(c)}
+function addResult(b){
+  let hit=R.hist.steps.get(b.tool_use_id);const t=resultText(b.content);
+  // Answers come back as "question"="answer" pairs; show them as a readable list
+  if(hit?.card){const pairs=[...t.matchAll(/"([^"]+)"="([^"]*)"/g)],a=hit.card.querySelector('.ans');
+    if(pairs.length)a.innerHTML='<b>Your answer</b>'+pairs.map(([,q,v])=>`<div><span class="muted">${esc(q)}</span> → ${esc(v)}</div>`).join('');
+    else a.textContent=t;return}
+  if(!hit){addTool({name:'Result',input:{}});hit={s:R.hist.group.querySelector('.steps').lastElementChild,g:R.hist.group}}
+  const{s,g}=hit,n=t?t.split('\n').length:0,mk=s.querySelector('.mark');
+  mk.className='mark '+(b.is_error?'bad':'ok');mk.textContent=b.is_error?'✕':'✓';mk.title=b.is_error?'Failed':'Done';
+  s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out${b.is_error?' bad':''}"><div class="olab">${b.is_error?'Error':'Output'} · ${plural(n,'line')}</div>${t?`<pre>${esc(t)}</pre>`:''}</div>`);
+  if(b.is_error){g.err++;updGroup(g);s.querySelector('summary').insertAdjacentHTML('beforeend','<span class="sr">failed</span>')}
+  // Screenshots and other images a tool returned: inside the tool call, and also visible right under the folded group
+  const srcs=Array.isArray(b.content)?b.content.map(imgSrc).filter(Boolean):[];
+  if(srcs.length){const cap=`${s.querySelector('summary b').textContent} ${s.querySelector('.hint').textContent}`.trim();
+    s.querySelector('.sbody').insertAdjacentHTML('beforeend',shotsHtml(srcs,cap));
+    if(!g.gallery){g.gallery=el('div','shots work-shots');g.after(g.gallery)}
+    g.gallery.insertAdjacentHTML('beforeend',shotItems(srcs,cap,b.tool_use_id))}
+}
+
+// Context Claude receives that isn't a message: system prompt, CLAUDE.md, skills, hooks…
+const CTX_LABEL={prompt_snapshot:'System prompt',instructions:'CLAUDE.md files',skill_listing:'Skills list',hook_additional_context:'Context added by a hook',
+  environment:'Environment',date:'Date',session_context:'Account info',mcp_instructions_delta:'MCP server instructions',deferred_tools_delta:'Tools list',
+  agent_listing_delta:'Agent list',model:'Model identity',silent_turn_reminder:'Reminder',total_tokens_reminder:'Token budget',auto_mode:'Auto mode',
+  command_permissions:'Allowed tools',remote_session_change:'Commit/PR attribution'};
+const CTX_SKIP=new Set(['deferred_tools_record','credential_org']);
+function ctxBody(a){
+  if(a.systemPrompt)return [].concat(a.systemPrompt).join('\n');
+  if(Array.isArray(a.files))return a.files.map(f=>`── ${f?.path}\n${f?.content??''}`).join('\n\n');
+  const c=a.content??a.text??a.addedBlocks??a.addedLines;
+  if(c)return Array.isArray(c)?c.map(x=>typeof x==='string'?x:JSON.stringify(x)).join('\n'):typeof c==='string'?c:JSON.stringify(c,null,2);
+  const {type,...rest}=a;return JSON.stringify(rest,null,2);
+}
+function addAttachment(a){
+  if(!a||typeof a!=='object'||CTX_SKIP.has(a.type))return;
+  const type=String(a.type||'unknown');
+  let label=CTX_LABEL[type]||type.replace(/_/g,' ');
+  if(type==='hook_success')label=`Hook ran: ${a.hookName}`;
+  if(type==='edited_text_file')label=`File changed on disk: ${tilde(a.filename)}`;
+  put(el('details','ctxi',`<summary><span class="chev"></span><b>Context</b><span class="hint">${esc(label)}</span></summary><pre>${esc(ctxBody(a))}</pre>`));
+}
+
+function render(m,ts){
+  if(m.type==='attachment')return addAttachment(m.attachment);
+  const c=m.message?.content;if(c==null)return;
+  const blocks=typeof c==='string'?[{type:'text',text:c}]:Array.isArray(c)?c.filter(Boolean):[];
+  if(m.type==='user'){
+    for(const b of blocks)if(b.type==='tool_result')addResult(b);
+    const t=blocks.filter(b=>b.type==='text').map(b=>String(b.text??'')).join('\n\n'),imgs=blocks.map(imgSrc).filter(Boolean);
+    if(!t.trim()&&!imgs.length)return;
+    if(!m.isMeta&&!m.isCompactSummary&&!INJECTED.test(t))addPrompt(t,ts,imgs);
+    else if(t.trim())addInjected(t,m.isCompactSummary);
+    return;
+  }
+  if(m.type!=='assistant')return;
+  for(const b of blocks){
+    if(b.type==='text'&&String(b.text??'').trim())addReply(b.text);
+    else if(b.type==='thinking'&&b.thinking)addThinking(b.thinking);
+    else if(b.type==='tool_use')addTool(b);
+  }
+}
+function endTurn(){const h=R.hist;if(h.lastReply){h.lastReply.classList.add('final');h.lastReply=null}if(h.turnStart&&h.lastTs>h.turnStart){h.group=null;put(el('div','turn',`Worked for <b>${dur(h.lastTs-h.turnStart)}</b>`))}h.turnStart=0}
+function drawLines(lines){
+  const h=R.hist;
+  for(let i=h.n;i<lines.length;i++){
+    const m=lines[i],ts=Date.parse(m.timestamp)||0;
+    if(m.isCompactSummary)h.compacted=true;
+    if(promptOf(m)){endTurn();h.turnStart=ts;h.turns.push({start:ts,end:ts,compacted:h.compacted});h.compacted=false}
+    if(ts&&m.type==='assistant'){h.lastTs=ts;const t=h.turns.at(-1);if(t)t.end=ts} // a turn ends with Claude's last message, not with the next prompt's context
+    try{render(m,ts)}catch(err){put(el('div','note err',`Couldn't show entry ${i+1}: ${esc(err.message)}`))}
+  }
+  h.n=lines.length;
+}
+// Draw into another container (a dialog) without touching the main conversation
+function drawInto(col,lines){const keep=R;R={col,hist:newHist(),main:false};drawLines(lines);endTurn();R=keep}
+
+/* ---------- Opening a session ---------- */
+let session={},lines=[],curSize=0,view=0;
+function setMeta(s){Object.assign(session,s);const m=session,bits=[];
+  if(isLive(m))bits.push('<span class="live">Active now</span>');
+  if(m.started)bits.push(`Started <b>${esc(when(Date.parse(m.started)))}</b>`);
+  bits.push(`Last active <b>${esc(ago(m.mtime))}</b>`);
+  if(m.started)bits.push(`<b>${dur(m.mtime-Date.parse(m.started))}</b> long`);
+  if(m.prompts!=null)bits.push(`<b>${m.prompts}</b> message${m.prompts===1?'':'s'} from you`);
+  if(m.model)bits.push(esc(modelName(m.model)));
+  $('rmeta').innerHTML=bits.map(b=>`<span>${b}</span>`).join('');
+}
+// Where you were in each session (your message number), so a session can reopen there. Kept for the last 300 sessions.
+const positions=(()=>{try{return JSON.parse(store.get('positions')||'{}')}catch{return{}}})();
+let posReady=false; // false while a session is being opened, so the opening scroll doesn't overwrite the saved spot
+function savePos(id,n){delete positions[id];if(n>1)positions[id]=n;const k=Object.keys(positions);if(k.length>300)delete positions[k[0]];store.set('positions',JSON.stringify(positions))}
+async function openS(id,msg=0){
+  const v=++view;posReady=false;
+  let s;try{s=await getJSON('/api/session?id='+encodeURIComponent(id))}
+  catch(e){if(v===view){showHome();$('home').querySelector('.home-in').insertAdjacentHTML('afterbegin',`<p class="note err">Couldn't open this session: ${esc(e.message)}</p>`)}return}
+  if(v!==view)return;
+  cur=s.id;curSize=s.size;session={};lines=s.lines;
+  agentByTool=new Map((s.subagents||[]).filter(a=>a.toolUseId).map(a=>[a.toolUseId,a.agentId]));
+  showView('rview');document.body.classList.remove('m-side');$('chat').scrollTop=0;
+  const fp=tilde(folderOf(s));
+  $('rfolder').innerHTML=`<span class="sw" style="--h:${hue(folderOf(s))}"></span><span title="${esc(fp)}">${esc(fp==='~'?'Home folder (~)':fp||'unknown folder')}</span>`;
+  $('rtitle').textContent=s.title;document.title=s.title+' · Claude Sessions';
+  $('col').innerHTML='';$('strip').innerHTML='';mainR=R={col:$('col'),hist:newHist(),main:true};stick=false;
+  drawLines(lines);
+  if(!isLive(s))endTurn(); // otherwise the turn may still be going in a terminal
+  setMeta(s);renderRail();updStrip();
+  if(!s.cwd)put(el('div','note err',"This session's folder no longer exists, so it can't be resumed from there."));
+  revealFolder(folderOf(s));
+  // Where to start: a message from the link (#id/m12), else where you left off (Settings), else an active session at
+  // the end to follow along, else the beginning
+  const c=$('chat'),target=msg||(store.get('resume')!=='0'&&!isLive(s)?positions[s.id]||0:0),p=mainR.hist.prompts[target-1];
+  if(target>1&&p)p.el.scrollIntoView({block:'start'});else if(isLive(s)){c.scrollTop=c.scrollHeight;stick=true}else c.scrollTop=0;
+  posReady=true;curTick=-2;onChatScroll();
+}
+// The address bar holds the open view: #usage, or a session (#id) and the message you're at (#id/m12).
+// So reloading keeps your place, the back button works, and you can copy a link to one message.
+function route(){
+  const h=location.hash.slice(1),m=/^([0-9a-f-]{36})(?:\/m(\d+))?$/i.exec(h);
+  if(h==='usage')return showUsage();
+  if(m&&ID_RE.test(m[1])){if(m[1]!==cur)openS(m[1],+m[2]||0);else if(m[2])jumpTo(+m[2]-1)}
+  else showHome();
+}
+window.addEventListener('hashchange',route);
+
+// While a session is open, check every few seconds whether its file grew (you're using it in a terminal) and draw the new part
+setInterval(async()=>{
+  if(!cur||document.hidden)return;
+  const v=view,id=cur;let st;try{st=await getJSON('/api/stat?id='+encodeURIComponent(id))}catch{return}
+  if(v!==view)return;
+  if(st.size===curSize)return setMeta(st);
+  let s;try{s=await getJSON('/api/session?id='+encodeURIComponent(id))}catch{return}
+  if(v!==view)return;
+  curSize=s.size;lines=s.lines;agentByTool=new Map((s.subagents||[]).filter(a=>a.toolUseId).map(a=>[a.toolUseId,a.agentId]));
+  R=mainR;drawLines(lines);setMeta(s);renderRail();updStrip();
+  if(stick)$('chat').scrollTop=$('chat').scrollHeight;else $('jump').classList.remove('hidden');
+},3000);
+
+/* ---------- Details rail ---------- */
+// Everything the rail shows is worked out from the transcript: files changed and read, commands, web, subagents,
+// MCP tools, the latest task list, and how big Claude's context was after each reply.
+const EDIT_TOOLS=new Set(['Edit','Write','MultiEdit','NotebookEdit']);
+function analyze(lines){
+  const A={changed:new Map(),read:new Map(),cmds:[],web:[],agents:[],mcp:new Map(),todos:null,ctx:[],out:0,replies:0,compact:0,images:[]},usage=new Map(),bad=new Set(),toolCap=new Map();
+  for(const m of lines){
+    const c=m.message?.content;
+    if(m.type==='user'){if(m.isCompactSummary)A.compact++;
+      if(Array.isArray(c))for(const b of c){
+        if(b?.type==='tool_result'){if(b.is_error)bad.add(b.tool_use_id);
+          if(Array.isArray(b.content))for(const x of b.content){const src=imgSrc(x);if(src)A.images.push({src,id:b.tool_use_id,cap:toolCap.get(b.tool_use_id)||'Image from a tool'})}}
+        else{const src=imgSrc(b);if(src&&!m.isMeta)A.images.push({src,id:'',cap:'Image you sent'})}}
+      continue}
+    if(m.type!=='assistant')continue;
+    // One reply can be stored as several lines sharing a message id and the same usage; count it once
+    if(m.message?.usage&&m.message.id)usage.set(m.message.id,{u:m.message.usage,ts:Date.parse(m.timestamp)||0});
+    if(!Array.isArray(c))continue;
+    for(const b of c){
+      if(b?.type!=='tool_use')continue;const i=b.input||{},id=b.id;
+      toolCap.set(id,`${shortTool(b.name)} ${toolHint(i)}`.trim());
+      const p=i.file_path||i.notebook_path;
+      if(EDIT_TOOLS.has(b.name)&&p){const e=A.changed.get(p)||{n:0,add:0,del:0,id,wrote:false};e.n++;
+        if(b.name==='Write'){e.add+=String(i.content??'').split('\n').length;e.wrote=true}
+        else for(const x of b.name==='MultiEdit'?(i.edits||[]):[i]){e.del+=x?.old_string?String(x.old_string).split('\n').length:0;e.add+=x?.new_string?String(x.new_string).split('\n').length:0}
+        A.changed.set(p,e)}
+      else if(b.name==='Read'&&p){const e=A.read.get(p)||{n:0,id};e.n++;A.read.set(p,e)}
+      else if((b.name==='Grep'||b.name==='Glob')&&i.pattern){const k='search: '+i.pattern;const e=A.read.get(k)||{n:0,id,search:true,pattern:i.pattern,path:i.path};e.n++;A.read.set(k,e)}
+      else if(b.name==='Bash')A.cmds.push({id,desc:i.description||'',cmd:String(i.command||'')});
+      else if(b.name==='WebFetch')A.web.push({id,label:String(i.url||''),kind:'Opened'});
+      else if(b.name==='WebSearch')A.web.push({id,label:String(i.query||''),kind:'Searched'});
+      else if(b.name==='Agent'||b.name==='Task')A.agents.push({id,desc:i.description||'Subagent',type:i.subagent_type||'',agent:agentByTool.get(id)});
+      else if(b.name==='TodoWrite'&&Array.isArray(i.todos))A.todos=i.todos;
+      else if(b.name.startsWith('mcp__')){const [,server='?',tool='?']=b.name.split('__');const e=A.mcp.get(server)||new Map();e.set(tool,(e.get(tool)||0)+1);A.mcp.set(server,e)}
+    }
+  }
+  for(const{u,ts}of usage.values()){A.ctx.push({ts,t:(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0)});A.out+=u.output_tokens||0;A.replies++}
+  for(const x of A.cmds)x.bad=bad.has(x.id);
+  return A;
+}
+let RA=null; // the latest analysis, used by the file-changes dialog
+const railOpen=store.get('railOpen')!=='0';
+document.body.classList.toggle('rail-hidden',!railOpen);
+// Progressive disclosure: the most useful cards start open, the rest show just their title and count until you open them,
+// and long lists show their first few items with "Show all"
+const openSecs=(()=>{try{return JSON.parse(store.get('railSecs2')||'null')}catch{return null}})()||{context:1,tasks:1,changed:1};
+if(!('timeline' in openSecs))openSecs.timeline=1; // new card: starts open
+const showAll=new Set(),FIRST=6;
+function relPath(p){const c=session.cwd;return c&&p.startsWith(c+'/')?p.slice(c.length+1):tilde(p)}
+function fileLabel(p){const r=relPath(p),i=r.lastIndexOf('/');return i<0?`${esc(r)}`:`${esc(r.slice(i+1))}<small>${esc(r.slice(0,i))}</small>`}
+function sec(key,title,count,body){
+  return `<details class="rsec" data-sec="${key}"${openSecs[key]?' open':''}><summary><span class="chev"></span>${title}${count!=null?`<span class="count">${count}</span>`:''}</summary><div class="rbody">${body}</div></details>`}
+function spark(ctx){
+  if(ctx.length<2)return '';
+  const max=Math.max(...ctx.map(c=>c.t))||1,n=ctx.length-1;
+  const pts=ctx.map((c,i)=>`${(i/n*100).toFixed(2)},${(38-c.t/max*36).toFixed(2)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,40 ${pts} 100,40"/><polyline points="${pts}"/></svg>`;
+}
+// Timeline: one block per exchange, its width = how long Claude worked on it. Breaks of 30+ minutes are squeezed into
+// a small dotted gap (a broken time axis), otherwise days away would shrink every block to nothing. Click a block to jump.
+const BREAK_MS=30*60e3;
+function timelineHtml(turns){
+  if(!turns.length)return '<p class="rempty">No messages yet.</p>';
+  let html='',breaks=0,longest=0,worked=0;
+  // Widths are strictly proportional to working time (no stretching to fill a row), spread over 1–3 rows
+  const total=turns.reduce((a,t)=>a+Math.max(0,t.end-t.start),0)||1,rows=turns.length>40?3:turns.length>15?2:1;
+  const avail=rows*100-turns.length*1.5; // % of a row left after the small gaps and minimum widths
+  turns.forEach((t,i)=>{
+    const prev=turns[i-1],gap=prev?t.start-prev.end:0;
+    if(gap>=BREAK_MS){breaks++;html+=`<span class="tl-break" data-tip="Away for ${esc(dur(gap))}"></span>`}
+    if(t.compacted)html+=`<span class="tl-compact" data-tip="Conversation compacted here"></span>`;
+    const w=Math.max(0,t.end-t.start);worked+=w;longest=Math.max(longest,w);
+    const text=mainR?.hist.prompts[i]?.text||'';
+    html+=`<button class="tl-b${i===curTick?' on':''}" data-act="tl" data-i="${i}" style="flex-basis:${(w/total*avail).toFixed(2)}%" data-tip="${esc(`${i+1}. ${when(t.start)} · Claude worked ${dur(w)}${text?` · ${text.slice(0,80)}`:''}`)}" aria-label="Message ${i+1}, Claude worked ${esc(dur(w))}"></button>`;
+  });
+  const first=turns[0].start,last=turns.at(-1).end;
+  return `<div class="tl" role="group" aria-label="Timeline of this session">${html}</div>
+    <div class="tl-ends"><span>${esc(when(first))}</span><span>${esc(when(last))}</span></div>
+    <p class="ctxnote">Claude worked <b>${dur(worked)}</b> over ${plural(turns.length,'exchange')}; the longest took ${dur(longest)}.${breaks?` ${plural(breaks,'break')} of 30+ minutes, shown as dotted gaps.`:''}</p>
+    <p class="tl-key"><span><i class="k-b"></i>one exchange</span>${breaks?'<span><i class="k-br"></i>break</span>':''}${turns.some(t=>t.compacted)?'<span><i class="k-c"></i>compacted</span>':''}</p>`;
+}
+function renderRail(){
+  const A=RA=analyze(lines),now=A.ctx.at(-1)?.t||0,peak=Math.max(0,...A.ctx.map(c=>c.t));
+  const rows=(list,fn,key)=>{if(!list.length)return '';const cut=!showAll.has(key)&&list.length>FIRST+2;
+    return `<ul class="rlist">${(cut?list.slice(0,FIRST):list).map(fn).join('')}</ul>${cut?`<button class="more" data-act="show-all" data-sec="${key}">Show all ${list.length}</button>`:''}`};
+  const changed=[...A.changed].sort((a,b)=>a[0].localeCompare(b[0])),read=[...A.read];
+  let html=`<div class="rail-head"><h2>Session details</h2><button class="iconbtn" data-act="rail" aria-label="Close details"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>`;
+  html+=sec('timeline','Timeline',null,`<div class="ctxbox">${timelineHtml(mainR?.hist.turns||[])}</div>`);
+  html+=sec('context','Context',null,`<div class="ctxbox"><div class="ctxbig">${tok(now)}<small>tokens right now</small></div>${spark(A.ctx)}
+    <p class="ctxnote">How much text Claude is holding: your messages, its replies, every file it read. It grows each turn; compacting shrinks it.</p>
+    <dl class="kv" style="padding:0;margin-top:.5rem"><dt>Peak</dt><dd>${tok(peak)} tokens</dd><dt>Claude wrote</dt><dd>${tok(A.out)} tokens in ${plural(A.replies,'reply')}</dd>${A.compact?`<dt>Compacted</dt><dd>${A.compact}×</dd>`:''}<dt>Model</dt><dd>${esc(modelName(session.model)||'unknown')}</dd></dl></div>`);
+  if(A.images.length){const list=showAll.has('images')?A.images:A.images.slice(0,9);
+    html+=sec('images','Images',A.images.length,`<div class="rshots">${list.map(x=>shotItems([x.src],x.cap,x.id)).join('')}</div>${list.length<A.images.length?`<button class="more" data-act="show-all" data-sec="images">Show all ${A.images.length}</button>`:''}`)}
+  if(A.todos)html+=sec('tasks','Tasks',`${A.todos.filter(t=>t?.status==='completed').length}/${A.todos.length}`,`<div style="padding:0 .45rem">${todoHtml(A.todos)}</div>`);
+  html+=sec('changed','Files changed',A.changed.size,rows(changed,([p,e])=>`<li><button class="rrow" data-act="changes" data-path="${esc(p)}" title="${esc(p)} · see every change"><span class="p">${fileLabel(p)}</span><span class="n">${e.wrote&&!e.del?'new · ':''}<span class="plus">+${e.add}</span> <span class="minus">−${e.del}</span></span></button></li>`,'changed')||'<p class="rempty">No files changed.</p>');
+  html+=sec('read','Files read',A.read.size,rows(read,([p,e])=>`<li><button class="rrow" data-act="jump" data-id="${esc(e.id)}" title="${esc(e.search?`Searched for ${e.pattern}${e.path?' in '+e.path:''}`:p)} · jump to it"><span class="p">${e.search?`⌕ <code>${esc(e.pattern)}</code>`:fileLabel(p)}</span>${e.n>1?`<span class="n">×${e.n}</span>`:''}</button></li>`,'read')||'<p class="rempty">Nothing read.</p>');
+  html+=sec('cmds','Commands run',A.cmds.length,rows(A.cmds,x=>`<li><button class="rrow${x.bad?' bad':''}" data-act="jump" data-id="${esc(x.id)}" title="${esc(x.cmd)}${x.bad?' · failed':''}"><span class="p">${x.desc?esc(x.desc):`<code>${esc(x.cmd.split('\n')[0])}</code>`}</span>${x.bad?'<span class="n">failed</span>':''}</button></li>`,'cmds')||'<p class="rempty">No commands.</p>');
+  if(A.web.length)html+=sec('web','Web',A.web.length,rows(A.web,x=>`<li><button class="rrow" data-act="jump" data-id="${esc(x.id)}" title="${esc(x.label)}"><span class="p"><small style="margin:0 .3rem 0 0">${x.kind}</small>${esc(x.label)}</span></button></li>`,'web'));
+  if(A.agents.length)html+=sec('agents','Subagents',A.agents.length,rows(A.agents,x=>`<li><button class="rrow" data-act="${x.agent?'subagent':'jump'}" data-agent="${esc(x.agent||'')}" data-id="${esc(x.id)}" title="${x.agent?'Open everything this subagent did':'Jump to it (no transcript saved)'}"><span class="p">${esc(x.desc)}${x.type?`<small>${esc(x.type)}</small>`:''}</span><span class="n">${x.agent?'open':''}</span></button></li>`,'agents'));
+  if(A.mcp.size)html+=sec('mcp','MCP tools',[...A.mcp.values()].reduce((a,m)=>a+[...m.values()].reduce((x,y)=>x+y,0),0),`<dl class="kv">${[...A.mcp].map(([s,m])=>`<dt>${esc(s)}</dt><dd><span>${[...m].map(([t,n])=>`${esc(t)}${n>1?` ×${n}`:''}`).join(', ')}</span></dd>`).join('')}</dl>`);
+  const s=session;
+  html+=sec('where',"Where it's saved",null,`<dl class="kv"><dt>Folder</dt><dd><code>${esc(tilde(folderOf(s))||'unknown')}</code>${s.cwd?copyBtn(s.cwd):''}</dd>
+    <dt>Transcript</dt><dd><code>${esc(tilde(s.file))}</code>${copyBtn(s.file||'')}</dd>
+    <dt>Memory</dt><dd>${s.hasMemory?`<code>${esc(tilde(s.memory))}</code><button class="btn small" data-act="memory" data-path="${esc(s.memory)}">Open</button>`:'<span class="muted">None saved yet</span>'}</dd>
+    <dt>Size</dt><dd>${kb(s.size||0)}</dd><dt>ID</dt><dd><code>${esc(s.id)}</code>${copyBtn(s.id||'')}</dd></dl>`);
+  const scroll=$('rail').scrollTop;$('rail').innerHTML=html;$('rail').scrollTop=scroll;
+}
+$('rail').addEventListener('toggle',e=>{const k=e.target.dataset?.sec;if(k){openSecs[k]=e.target.open?1:0;store.set('railSecs2',JSON.stringify(openSecs))}},true);
+function toggleRail(){
+  if(wide()){const hidden=document.body.classList.toggle('rail-hidden');store.set('railOpen',hidden?'0':'1')}
+  else{document.body.classList.remove('rail-hidden');document.body.classList.toggle('rail-open')}
+}
+// Jump from the rail to a tool call in the conversation: open its group and the call, scroll there, flash it
+function jumpToStep(id){
+  const hit=mainR?.hist.steps.get(id);if(!hit)return;
+  if(document.body.classList.contains('mode-answers'))setMode('normal'); // tool calls are hidden there
+  const target=hit.card||hit.s;if(hit.g)hit.g.open=true;if(hit.s)hit.s.open=true;
+  target.scrollIntoView({block:'center',behavior:smooth()});target.classList.remove('flash');void target.offsetWidth;target.classList.add('flash');
+  if(!wide())document.body.classList.remove('rail-open');
+}
+
+/* ---------- Dialogs ---------- */
+function openModal(title,sub,html){$('mtitle').textContent=title;$('msub').innerHTML=sub||'';$('mbody').innerHTML=html;$('mbody').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
+// Every change Claude made to one file, in order
+function showChanges(p){
+  const items=[];
+  for(const m of lines){if(m.type!=='assistant'||!Array.isArray(m.message?.content))continue;
+    for(const b of m.message.content){const i=b?.input||{};if(b?.type!=='tool_use'||!EDIT_TOOLS.has(b.name)||(i.file_path||i.notebook_path)!==p)continue;
+      const ts=Date.parse(m.timestamp)||0;
+      const body=b.name==='Write'?diff('',i.content):b.name==='MultiEdit'?(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>'):b.name==='Edit'?diff(i.old_string,i.new_string):esc(JSON.stringify(i,null,2));
+      items.push(`<div class="change"><h3>${b.name==='Write'?'Wrote the whole file':b.name}<span>${ts?esc(when(ts)):''}</span><button class="btn small" data-act="jump" data-id="${esc(b.id)}" style="margin-left:auto">Show in conversation</button></h3><pre class="code">${body}</pre></div>`)}}
+  openModal(relPath(p).split('/').pop(),`${esc(tilde(p))} · ${plural(items.length,'change')} ${copyBtn(p,'Copy path')}`,items.join('')||'<p class="note">No changes found.</p>');
+}
+// A subagent's own transcript, drawn with the same view mode as the main conversation
+async function showSubagent(agent){
+  openModal('Subagent','Loading…','');
+  let r;try{r=await getJSON(`/api/subagent?id=${encodeURIComponent(cur)}&agent=${encodeURIComponent(agent)}`)}catch(e){$('mbody').innerHTML=`<p class="note err">${esc(e.message)}</p>`;return}
+  $('mtitle').textContent=r.description||'Subagent';
+  $('msub').textContent=[r.agentType,r.model&&`model ${r.model}`,r.effort&&`effort ${r.effort}`,plural(r.lines.length,'entry')].filter(Boolean).join(' · ');
+  const col=el('div','col');col.style.padding='0';$('mbody').innerHTML='';$('mbody').appendChild(col);drawInto(col,r.lines);
+}
+const SHORTCUTS=[['/','Search sessions'],['J / K','Next / previous of your messages'],['Ctrl+O','Switch view: Answers only, Normal, Full context'],['D','Show or hide session details'],
+  ['O','Overview'],['U','Usage'],['S','Claude setup'],['?','This list'],['Esc','Close a dialog, or clear the search']];
+/* ---------- Settings for this page (stored in this browser only) ---------- */
+function applyTheme(){const t=store.get('theme')||'system';
+  document.documentElement.dataset.theme=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme); // "System" follows your OS live
+function showSettings(){
+  const theme=store.get('theme')||'system',size=store.get('size')||'medium',on=k=>store.get(k)==='1';
+  const perm='Notification' in window?Notification.permission:'unsupported';
+  openModal('Settings','For this page only. Claude Code\'s own settings are under Claude setup.',`<div class="prefs">
+    <section class="pref"><h3>Appearance</h3>
+      <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
+      <div class="prow"><span>Text size</span><fieldset class="tsize"><legend class="sr">Text size</legend>${Object.keys(SIZES).map((k,i)=>`<label title="${k[0].toUpperCase()+k.slice(1)} text" style="font-size:${.75+i*.15}rem"><input type="radio" name="size" value="${k}"${k===size?' checked':''}><span aria-hidden="true">A</span><span class="sr">${k} text</span></label>`).join('')}</fieldset></div></section>
+    <section class="pref"><h3>Reading</h3>
+      <label class="check"><input type="checkbox" name="pref" value="resume"${store.get('resume')!=='0'?' checked':''}><span>Reopen sessions where I left off<small>Otherwise a session opens at its first message. Sessions that are active right now always open at the end.</small></span></label></section>
+    <section class="pref"><h3>Notifications</h3>
+      <label class="check"><input type="checkbox" name="pref" value="notifyDone"${on('notifyDone')?' checked':''}><span>When Claude finishes an answer</span></label>
+      <label class="check"><input type="checkbox" name="pref" value="notifyNeeds"${on('notifyNeeds')?' checked':''}><span>When Claude needs you<small>It asked you a question, wants you to approve a plan, or seems to be waiting for your permission.</small></span></label>
+      <p class="pwarn" id="notifWarn">${perm==='denied'?'Your browser blocks notifications for this page. Allow them in the site settings (the icon left of the address), then switch them on again.':perm==='unsupported'?'This browser doesn\'t support notifications.':''}</p>
+      <p class="pnote">These work while this page is open, also in a background tab. Claude Code can also notify you from the terminal: see <code>preferredNotifChannel</code> under Claude setup → Settings.</p></section>
+  </div>`);
+}
+async function setPref(input){
+  const k=input.value;
+  if(k==='resume'){store.set('resume',input.checked?'1':'0');return}
+  if(!input.checked){store.set(k,'0');return}
+  // Notifications need the browser's permission first
+  let perm='Notification' in window?Notification.permission:'unsupported';
+  if(perm==='default')perm=await Notification.requestPermission();
+  if(perm!=='granted'){input.checked=false;store.set(k,'0');$('notifWarn').textContent=perm==='unsupported'?'This browser doesn\'t support notifications.':'Notifications are blocked for this page. Allow them in the site settings (the icon left of the address), then try again.';return}
+  store.set(k,'1');$('notifWarn').textContent='';prevStates=null;checkNotify(); // start from the current state, no flood of old events
+}
+function showShortcuts(){openModal('Keyboard shortcuts','',`<dl class="keys">${SHORTCUTS.map(([k,d])=>`<dt>${k.split(' / ').map(x=>x.split('+').map(y=>`<kbd>${esc(y)}</kbd>`).join('+')).join(' / ')}</dt><dd>${esc(d)}</dd>`).join('')}</dl>`)}
+
+/* ---------- View modes ---------- */
+// Three views of the same transcript. The line next to the switch always says what you're looking at.
+const MODES=['answers','normal','full'];
+const MODE_HINT={answers:'Your messages and Claude\'s final answer to each.',
+  normal:'Everything Claude did and said. Tool calls are folded; click one to open it.',
+  full:'Also what Claude received that you normally don\'t see: system prompt, CLAUDE.md, reminders and its thinking.'};
+function setMode(m){
+  m={summary:'answers',verbose:'full'}[m]||m; // names used by an earlier version of this page
+  if(!MODES.includes(m))m='normal';
+  document.body.classList.remove(...MODES.map(x=>'mode-'+x));document.body.classList.add('mode-'+m);store.set('mode',m);
+  document.querySelectorAll('.seg [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+  $('modeHint').textContent=MODE_HINT[m];$('announce').textContent=MODE_HINT[m];
+  if(cur)onChatScroll();
+}
+setMode(store.get('mode'));
+
+/* ---------- Scrolling and the message strip ---------- */
+let stick=false,rafPending=false,curTick=-1;
+function onChatScroll(){
+  if(!mainR)return;const c=$('chat'),P=mainR.hist.prompts;stick=c.scrollHeight-c.scrollTop-c.clientHeight<80;
+  if(stick)$('jump').classList.add('hidden');
+  // The current message is the last one of yours whose top has scrolled past the upper part of the view
+  let i=-1;const top=c.scrollTop+c.clientHeight*.3;
+  for(let k=0;k<P.length;k++){if(P[k].el.offsetTop<=top)i=k;else break}
+  if(i<0&&P.length)i=0;
+  if(i!==curTick){curTick=i;const ticks=$('strip').children;
+    for(let k=0;k<ticks.length;k++){ticks[k].classList.toggle('on',k===i);ticks[k].tabIndex=k===i?0:-1}
+    document.querySelectorAll('#rail .tl-b').forEach(b=>b.classList.toggle('on',+b.dataset.i===i)); // the timeline follows along
+    // Keep the address bar and the saved spot on the message you're reading (replaceState doesn't add history steps)
+    if(posReady&&cur){const n=i+1;history.replaceState(null,'',n>1?`#${cur}/m${n}`:`#${cur}`);savePos(cur,n)}}
+  $('stripPos').textContent=P.length?`${i+1} of ${P.length}`:'';
+}
+$('chat').addEventListener('scroll',()=>{if(!rafPending){rafPending=true;requestAnimationFrame(()=>{rafPending=false;onChatScroll()})}});
+function updStrip(){$('stripWrap').classList.toggle('hidden',!mainR.hist.prompts.length);curTick=-2;onChatScroll()}
+function jumpTo(i){const P=mainR?.hist.prompts||[];const p=P[Math.max(0,Math.min(P.length-1,i))];if(p)p.el.scrollIntoView({block:'start',behavior:smooth()})}
+const strip=$('strip');
+strip.addEventListener('click',e=>{const t=e.target.closest('.tick');if(t)jumpTo(+t.dataset.i)});
+strip.addEventListener('keydown',e=>{const t=e.target.closest('.tick');if(!t)return;
+  const n=strip.children.length,i=+t.dataset.i,to={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:n-1}[e.key];
+  if(to==null)return;e.preventDefault();const next=strip.children[Math.max(0,Math.min(n-1,to))];
+  [...strip.children].forEach(x=>x.tabIndex=-1);next.tabIndex=0;next.focus()});
+function showTip(t){const p=mainR.hist.prompts[+t.dataset.i];if(!p)return;const tip=$('tip');
+  tip.innerHTML=`<b>${+t.dataset.i+1}</b>${esc(p.text)}`;tip.classList.remove('hidden');
+  const r=t.getBoundingClientRect(),w=tip.offsetWidth;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.bottom+6)+'px'}
+const hideTip=()=>$('tip').classList.add('hidden');
+strip.addEventListener('pointerover',e=>{const t=e.target.closest('.tick');if(t)showTip(t)});
+strip.addEventListener('pointerleave',hideTip);
+strip.addEventListener('focusin',e=>{const t=e.target.closest('.tick');if(t)showTip(t)});
+strip.addEventListener('focusout',hideTip);
+
+/* ---------- Claude setup ---------- */
+// What each settings.json key does, in plain words (from the official settings reference). [description, allowed values]
+const S_DOCS={
+  model:['The model every new session starts with.','e.g. "opus", "sonnet", "fable" or a full model ID'],
+  effortLevel:['Default effort level: how much Claude thinks before answering.','"low", "medium", "high", "xhigh"'],
+  maxEffortLevel:['The highest effort a session may use.','"low" … "xhigh", or "max" for no cap'],
+  modelSettings:['Saved effort level (and compaction point) per model.'],
+  fallbackModel:['Backup models tried in order when the main one is overloaded.'],
+  availableModels:['Restricts which models can be picked.'],
+  modelPicker:['Which models the /model picker lists, in your own order and labels.'],
+  advisorModel:['The model that answers when Claude calls the advisor tool; unset turns the advisor off.','"fable", "opus", "sonnet" or a model ID'],
+  alwaysThinkingEnabled:['Set to false to turn extended thinking off in every session.'],
+  showThinkingSummaries:['Shows full thinking summaries when you press Ctrl+O.'],
+  fastMode:['Turns fast mode on where it is available.'],
+  permissions:['Rules for what Claude may do without asking.'],
+  'permissions.allow':['Tool uses Claude may do without asking you, e.g. Bash(npm test).'],
+  'permissions.ask':['Tool uses that always ask first, even in modes that would allow them.'],
+  'permissions.deny':['Tool uses that are always blocked.'],
+  'permissions.additionalDirectories':['Extra folders Claude may work in besides the one it started in.'],
+  'permissions.defaultMode':['The permission mode new sessions start in.','"default", "acceptEdits", "plan", "auto", "dontAsk", "bypassPermissions"'],
+  'permissions.disableBypassPermissionsMode':['Stops anyone from switching to bypassPermissions mode.','"disable"'],
+  'permissions.denyInsteadOfPrompting':['Denies anything that would wait for your approval, so unattended sessions keep going.'],
+  'permissions.blockReadsOutsideWorkingDirectories':['File tools refuse to read outside the working folders.'],
+  'permissions.blockWritesOutsideWorkingDirectories':['Write and Edit refuse paths outside the working folders.'],
+  disableAutoMode:['Removes auto mode from the Shift+Tab cycle.','"disable"'],
+  autoMode:['Your own allow and deny rules for the auto mode classifier.'],
+  hooks:['Your own commands that run at points in Claude Code\'s lifecycle (before a tool runs, when a session starts, …).'],
+  disableAllHooks:['Turns off hooks, the custom status line and the custom @ file suggestion command.'],
+  env:['Environment variables set for every session and the commands it runs.'],
+  enabledPlugins:['Which plugins are switched on.'],
+  extraKnownMarketplaces:['Extra plugin marketplaces to know about.'],
+  outputStyle:['Changes Claude\'s role, tone and output format via an output style.'],
+  language:['Makes Claude reply in another language than English.'],
+  statusLine:['Your own command that draws a status line under the prompt.'],
+  theme:['Colour theme of the terminal interface.','"auto", "dark", "light", "dark-daltonized", "light-daltonized", "dark-ansi", "light-ansi"'],
+  tui:['Fullscreen or classic terminal renderer.','"default", "fullscreen"'],
+  viewMode:['Which transcript view a session starts in.','"default", "verbose", "focus"'],
+  verbose:['Shows full tool output instead of short summaries.'],
+  editorMode:['Key bindings in the prompt.','"normal", "vim"'],
+  voice:['Voice dictation, and whether you hold or tap the key.','{"enabled": true, "mode": "hold" | "tap"}'],
+  voiceEnabled:['Old form of the voice setting (replaced by "voice").'],
+  cleanupPeriodDays:['How many days session transcripts are kept before they are deleted.'],
+  autoCompactEnabled:['Turns automatic compaction on or off (shrinking the conversation when context fills up).'],
+  autoCompactWindow:['How full the context gets before it is compacted.'],
+  autoMemoryEnabled:['Turns auto memory on or off (Claude saving notes about your projects).'],
+  autoMemoryDirectory:['Where auto memory is stored.'],
+  fileCheckpointingEnabled:['Turns file snapshots for /rewind on or off.'],
+  includeGitInstructions:['Set to false to drop the built-in commit/PR instructions and git status from context.'],
+  attribution:['The attribution Claude adds to commits and pull requests; false turns all of it off.'],
+  'attribution.commit':['Changes or hides the trailer added to commits.'],
+  'attribution.pr':['Changes or hides the attribution line in pull requests.'],
+  includeCoAuthoredBy:['Old form of "attribution" (set false to omit it).'],
+  respectGitignore:['Keeps gitignored files out of the @ file picker.'],
+  spinnerTipsEnabled:['Shows tips in the spinner while Claude works.'],
+  spinnerVerbs:['Adds to or replaces the words shown while Claude works.'],
+  showTurnDuration:['Shows how long each answer took.'],
+  prefersReducedMotion:['Reduces spinner and flash animations.'],
+  timeFormat:['12- or 24-hour clock for times in the interface.','"auto", "12-hour", "24-hour", "24-hour-utc"'],
+  timeZone:['Time zone for times in the interface.'],
+  autoUpdatesChannel:['Which release channel updates follow.','"latest", "stable"'],
+  minimumVersion:['Auto-updates never install anything older than this.'],
+  apiKeyHelper:['Your own command that produces the API key.'],
+  forceLoginMethod:['Limits how you can log in.','"claudeai", "console", "gateway"'],
+  enableAllProjectMcpServers:['Approves every MCP server in a project\'s .mcp.json without asking.'],
+  enabledMcpjsonServers:['MCP servers from .mcp.json that are approved.'],
+  disabledMcpjsonServers:['MCP servers from .mcp.json that are rejected.'],
+  disableClaudeAiConnectors:['Stops loading your claude.ai connectors.'],
+  sandbox:['Isolates Bash commands from your files and network.'],
+  'sandbox.enabled':['Runs Bash commands in a sandbox.'],
+  'sandbox.autoAllowBashIfSandboxed':['Sandboxed commands run without asking.'],
+  'sandbox.excludedCommands':['Commands that run outside the sandbox.'],
+  'sandbox.filesystem':['Which paths sandboxed commands may read and write.'],
+  'sandbox.network':['Which hosts sandboxed commands may reach.'],
+  worktree:['How git worktrees are created.'],
+  plansDirectory:['Where plan mode writes its plan files.'],
+  claudeMdExcludes:['CLAUDE.md files to skip.'],
+  skillOverrides:['Hide or shorten individual skills.'],
+  disableBundledSkills:['Turns off the skills that come with Claude Code.'],
+  promptSuggestionEnabled:['Shows grey prompt suggestions in the input box.'],
+  awaySummaryEnabled:['Shows a recap when you come back to the terminal.'],
+  preferredNotifChannel:['How you get notified when a task finishes.'],
+  inputNeededNotifEnabled:['Push notification when Claude is waiting for you.'],
+  agentPushNotifEnabled:['Lets Claude send a push notification to your phone.'],
+  autoContinueAtUsageLimit:['Continues automatically after a usage limit resets.'],
+  bashOutputMaxChars:['How much command output Claude sees inline.'],
+  promptCacheTtl:['How long the prompt cache lasts for the main conversation.','"5m", "1h"'],
+  defaultShell:['Which shell runs ! commands.','"bash", "powershell"'],
+  maxProseWidth:['Maximum width of text in a wide terminal.'],
+  syntaxHighlightingDisabled:['Turns off syntax highlighting in diffs and code.'],
+  remoteControlAtStartup:['Connects Remote Control automatically when a session starts.'],
+  disableRemoteControl:['Turns Remote Control off.'],
+  ultracode:['Starts sessions with ultracode on.'],
+  agent:['Runs the main conversation as one of your subagents.'],
+};
+// Common settings worth knowing about, shown under "Settings you could add" when they're not set yet
+const SUGGEST=['model','effortLevel','permissions.defaultMode','permissions.allow','alwaysThinkingEnabled','outputStyle','language','cleanupPeriodDays','autoCompactEnabled','autoMemoryEnabled','showTurnDuration','viewMode','statusLine','theme','attribution','respectGitignore','fileCheckpointingEnabled','prefersReducedMotion','timeFormat'];
+// What lives in ~/.claude
+const DIR_DOCS={projects:'Every session transcript (one folder per project folder), plus each project\'s memory. This page reads from here.',
+  'settings.json':'Your settings for every project.','settings.local.json':'Your personal settings override.','CLAUDE.md':'Instructions Claude reads at the start of every session.',
+  skills:'Your own skills.',agents:'Your own subagent definitions.',commands:'Your own slash commands.',plugins:'Installed plugins and marketplaces.',
+  plans:'Plan files written in plan mode.','file-history':'Copies of files from before Claude edited them, used by /rewind.',
+  'history.jsonl':'Everything you typed at the prompt, across projects (used by the ↑ key).','paste-cache':'Large pastes, stored so the transcript stays small.',
+  'shell-snapshots':'Snapshots of your shell setup so commands behave like in your terminal.','session-env':'Environment saved per session.',sessions:'Info about running sessions.',
+  todos:'Task lists from sessions.',tasks:'Task lists from sessions.',statsig:'Feature flag cache.',telemetry:'Usage data waiting to be sent.',cache:'Caches.',
+  backups:'Backups of ~/.claude.json.','stats-cache.json':'Numbers behind /stats.',ide:'Connections to your editor.',debug:'Debug logs.',jobs:'Background jobs.',
+  daemon:'The background helper process.','daemon.lock':'Stops two helpers running at once.','daemon.log':'Log of the background helper.',security:'Security checks state.',
+  'keybindings.json':'Your custom keyboard shortcuts.','output-styles':'Your own output styles.',hooks:'Hook scripts.',downloads:'Downloaded files.',logs:'Logs.'};
+const HELP={settings:'Claude Code settings: permissions, hooks, model and more. Each row below says what a setting does.',
+  instructions:'Instructions Claude reads at the start of every session in this scope.',
+  memory:'Notes Claude saved about this folder. MEMORY.md is the index Claude loads each session; each other file holds one fact.',
+  skills:'A skill is a set of instructions Claude loads when a task matches its description.',
+  agents:'Subagent definitions: specialised helpers Claude can hand work to.',
+  commands:'Your own slash commands. Typing the name in Claude Code runs the prompt in the file.',
+  plans:'Plans Claude wrote in plan mode, newest first.',
+  folder:'What Claude Code keeps on your computer, and what each part is for.'};
+const SCOPES=[[/\/\.claude\/settings\.json$/,p=>p.startsWith(HOME_PREFIX+'/.claude/')?'Your settings: they apply to you in every project. Project settings and local settings override them.':'Shared project settings: they apply to everyone working in this folder (commit it to git to share). Your local settings override them.'],
+  [/settings\.local\.json$/,()=>'Your local settings for this project only. They override shared project settings and your own settings.']];
+let HOME_PREFIX='';
+let pfiles=[],pseq=0,praw=false,pcurFile=null;
+
+async function openSetup(select){
+  const cwd=cur?session.cwd||'':'';
+  let groups;try{groups=await getJSON('/api/config?cwd='+encodeURIComponent(cwd))}catch(e){alert(`Couldn't load your Claude files: ${e.message}`);return}
+  HOME_PREFIX=(groups[0]?.items[0]?.path||'').replace(/\/\.claude\/settings\.json$/,'');
+  pfiles=[{kind:'folder',label:'Claude folder',path:'folder:',exists:true},...groups.flatMap(g=>g.items.map(i=>({...i,kind:g.kind})))];
+  $('pfiles').innerHTML=`<h3 class="k-folder">Overview</h3><button class="k-folder" data-act="file" data-path="folder:">What's in ~/.claude</button>`+groups.map(g=>{let sub='';
+    return `<h3 class="k-${g.kind}">${esc(g.title)}</h3>`
+      +(g.items.length?'':`<p class="none">${g.kind==='memory'?'No memory saved yet':'None yet'}</p>`)
+      +g.items.map(i=>(i.sub&&i.sub!==sub?`<h4>${esc(sub=i.sub)}</h4>`:'')
+        +`<button class="k-${g.kind}${i.exists?'':' missing'}" data-act="file" data-path="${esc(i.path)}">${esc(i.label)}${i.exists?'':' (not created)'}</button>`).join('');
+  }).join('');
+  if(!$('setup').open)$('setup').showModal();
+  let target;
+  if(select?.startsWith('kind:'))target=pfiles.find(f=>f.kind===select.slice(5)&&f.exists)||pfiles.find(f=>f.kind===select.slice(5));
+  else{const inDir=f=>select&&f.path.startsWith(select+'/');
+    target=pfiles.find(f=>f.path===select)||pfiles.find(f=>inDir(f)&&f.path.endsWith('/MEMORY.md'))||pfiles.find(inDir)}
+  pickFile((target||pfiles.find(f=>f.kind==='settings')||pfiles[0]).path);
+}
+async function pickFile(p){
+  const f=pfiles.find(x=>x.path===p);if(!f)return;const seq=++pseq;praw=false;
+  document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.path===p)));
+  const pn=$('setup');pn.className='';pn.classList.add('k-'+f.kind);
+  $('vkind').textContent=f.kind==='folder'?'folder':f.kind;$('vpath').textContent=f.kind==='folder'?'~/.claude':tilde(p);$('vcopy').dataset.copy=f.kind==='folder'?HOME_PREFIX+'/.claude':p;
+  $('vhelp').textContent=HELP[f.kind]||'';$('vbody').innerHTML='<p class="note">Loading…</p>';$('vraw').classList.add('hidden');
+  if(f.kind==='folder'){
+    let r;try{r=await getJSON('/api/claude-dir')}catch(e){$('vbody').innerHTML=`<p class="note err">${esc(e.message)}</p>`;return}
+    if(seq!==pseq)return;
+    $('vbody').innerHTML=`<table class="stable fmap"><thead><tr><th>Name</th><th>What it is</th><th>Size</th><th>Files</th></tr></thead><tbody>`
+      +r.entries.map(e=>`<tr><td><code>${esc(e.name)}${e.dir?'/':''}</code></td><td class="desc">${esc(DIR_DOCS[e.name]||'Used by Claude Code.')}</td><td>${kb(e.size)}</td><td>${e.dir?e.files:''}</td></tr>`).join('')
+      +(r.extra?`<tr><td><code>${esc(r.extra.name)}</code></td><td class="desc">Outside this folder: your account, MCP servers, which folders you trusted, and /config choices.</td><td>${kb(r.extra.size)}</td><td></td></tr>`:'')+'</tbody></table>';
+    return;
+  }
+  let r;try{r=await getJSON('/api/file?path='+encodeURIComponent(p))}
+  catch(e){if(seq===pseq)$('vbody').innerHTML=`<p class="note err">Couldn't open this file: ${esc(e.message)}</p>`;return}
+  if(seq!==pseq)return; // you picked another file meanwhile
+  pcurFile={f,content:r.content,missing:r.missing};showFile();
+}
+function showFile(){
+  const{f,content,missing}=pcurFile,p=f.path,isJson=p.endsWith('.json');
+  $('vraw').classList.toggle('hidden',!isJson||missing||!content.trim());$('vraw').textContent=praw?'Show explained':'Show raw file';
+  if(missing){$('vbody').innerHTML=(isJson?settingsHtml({},p):'')+'<p class="note">This file doesn\'t exist yet.</p>';return}
+  if(!content.trim()){$('vbody').innerHTML='<p class="note">This file is empty.</p>';return}
+  if(isJson&&!praw){let obj;try{obj=JSON.parse(content)}catch(e){$('vbody').innerHTML=`<p class="note err">This file isn't valid JSON (${esc(e.message)}), so Claude Code ignores it.</p><pre>${esc(content)}</pre>`;return}
+    $('vbody').innerHTML=settingsHtml(obj,p);return}
+  $('vbody').innerHTML=p.endsWith('.md')?`<div class="md">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre>${esc(content)}</pre>`;
+}
+// Settings explained: every setting in the file with what it does and its value, then common ones you could add
+function settingsHtml(obj,p){
+  const NEST=new Set(['permissions','sandbox','attribution','worktree']);
+  const rows=[];
+  for(const[k,v]of Object.entries(obj)){
+    if(NEST.has(k)&&v&&typeof v==='object'&&!Array.isArray(v))for(const[sk,sv]of Object.entries(v))rows.push([`${k}.${sk}`,sv]);
+    else rows.push([k,v]);
+  }
+  const scope=SCOPES.find(([re])=>re.test(p))?.[1](p);
+  const body=rows.map(([k,v])=>{const d=S_DOCS[k];
+    return `<tr><td><code>${esc(k)}</code></td><td class="desc">${d?esc(d[0]):'<span class="muted">Not in the documented settings (it may be new, internal or misspelled).</span>'}${d?.[1]?`<span class="vals">Options: ${esc(d[1])}</span>`:''}</td><td>${fmtVal(k,v)}</td></tr>`}).join('');
+  const have=new Set(rows.map(r=>r[0]));
+  const sug=SUGGEST.filter(k=>!have.has(k));
+  return (scope?`<div class="scope">${esc(scope)}</div>`:'')
+    +(rows.length?`<table class="stable"><thead><tr><th>Setting</th><th>What it does</th><th>Value</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="note">No settings in this file yet.</p>')
+    +`<div class="vsec"><h3>Settings you could add</h3><p>Not set in this file. Add them with your editor, or ask Claude to change its own settings.</p>
+      <table class="stable"><tbody>${sug.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function fmtVal(k,v){
+  if(typeof v==='boolean')return `<span class="chip ${v?'on':'off'}">${v?'On':'Off'}</span>`;
+  if(v==null)return '<span class="muted">empty</span>';
+  if(typeof v!=='object')return `<code class="chip">${esc(v)}</code>`;
+  if(Array.isArray(v))return v.length?v.map(x=>`<code class="chip">${esc(typeof x==='string'?x:JSON.stringify(x))}</code>`).join(''):'<span class="muted">none</span>';
+  if(k==='env')return Object.keys(v).map(n=>`<div><code>${esc(n)}</code> = <span class="secret" data-v="${esc(v[n])}">••••</span><button class="reveal" data-act="reveal">show</button></div>`).join(''); // values may be secrets
+  if(k==='enabledPlugins')return Object.entries(v).map(([n,on])=>`<div><span class="chip ${on?'on':'off'}">${on?'On':'Off'}</span> ${esc(n.split('@')[0])}<span class="muted" style="font-size:.72rem"> @${esc(n.split('@')[1]||'')}</span></div>`).join('');
+  if(k==='hooks')return Object.entries(v).map(([ev,list])=>`<div><code class="chip">${esc(ev)}</code> ${plural(Array.isArray(list)?list.reduce((a,x)=>a+(x?.hooks?.length||1),0):1,'command')}</div>`).join('')+`<details><summary class="muted" style="font-size:.75rem">Show commands</summary><pre style="font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre></details>`;
+  if(k==='modelSettings')return Object.entries(v).map(([m,o])=>`<div>${esc(modelName(m)||m)}: ${Object.entries(o||{}).map(([a,b])=>`<code class="chip">${esc(a)} ${esc(b)}</code>`).join('')}</div>`).join('');
+  return `<pre style="margin:0;font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre>`;
+}
+
+/* ---------- One listener for every button and shortcut ---------- */
+async function copyText(btn,t,done){
+  done=done||btn.dataset.done||'Copied';const label=btn.querySelector('span:not(.sr)')||btn,old=label.innerHTML; // innerHTML keeps icons
+  try{await navigator.clipboard.writeText(t);label.textContent=btn.classList.contains('iconbtn')?'✓':done;$('announce').textContent=done}catch{label.textContent='Copy failed'}
+  setTimeout(()=>label.innerHTML=old,1600);
+}
+function act(t,e){
+  const a=t.dataset.act;
+  if(a==='toggle')toggleFolder(t.dataset.folder);
+  else if(a==='open-folder'){if(e?.target.closest('.fmem'))return;toggleFolder(t.dataset.folder,true);if(narrow())document.body.classList.add('m-side');
+    requestAnimationFrame(()=>document.querySelector(`#tree [data-folder="${CSS.escape(t.dataset.folder)}"]`)?.focus())}
+  else if(a==='expand-all'){folderList().forEach(f=>openFolders.add(f.path));saveFolders()}
+  else if(a==='collapse-all'){openFolders.clear();saveFolders()}
+  else if(a==='home'){if(location.hash)history.pushState(null,'',location.pathname);showHome()}
+  else if(a==='browse'||a==='back')document.body.classList.add('m-side');
+  else if(a==='memory')openSetup(t.dataset.path);
+  else if(a==='setup')openSetup(t.dataset.path);
+  else if(a==='shortcuts')showShortcuts();
+  else if(a==='close-dialog')t.closest('dialog').close();
+  else if(a==='file')pickFile(t.dataset.path);
+  else if(a==='raw'){praw=!praw;showFile()}
+  else if(a==='reveal'){const s=t.previousElementSibling;const shown=s.textContent!=='••••';s.textContent=shown?'••••':s.dataset.v;t.textContent=shown?'show':'hide'}
+  else if(a==='copy')copyText(t,t.dataset.copy);
+  else if(a==='resume'&&session.id)copyText(t,resumeCmd(session),'Copied. Paste it in your terminal');
+  else if(a==='latest'){const c=$('chat');c.scrollTo({top:c.scrollHeight,behavior:smooth()})}
+  else if(a==='rail')toggleRail();
+  else if(a==='jump'){$('modal').open&&$('modal').close();jumpToStep(t.dataset.id)}
+  else if(a==='changes')showChanges(t.dataset.path);
+  else if(a==='show-all'){showAll.add(t.dataset.sec);renderRail()}
+  else if(a==='tl'){jumpTo(+t.dataset.i);if(!wide())document.body.classList.remove('rail-open')}
+  else if(a==='image'){const img=t.querySelector('img');if(img)openModal(t.dataset.cap||'Image','',`<img class="bigimg" src="${img.src}" alt="${esc(t.dataset.cap||'')}">${t.dataset.id&&mainR?.hist.steps.has(t.dataset.id)?`<p><button class="btn small" data-act="jump" data-id="${esc(t.dataset.id)}">Show in conversation</button></p>`:''}`)}
+  else if(a==='usage'){if(location.hash!=='#usage')location.hash='usage';else showUsage()}
+  else if(a==='usage-refresh')loadUsage();
+  else if(a==='settings')showSettings();
+  else if(a==='subagent'&&t.dataset.agent)showSubagent(t.dataset.agent);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(t){act(t,e);return}
+  const m=e.target.closest('[data-mode]');if(m)setMode(m.dataset.mode);
+  const th=e.target.closest('[data-set-theme]');if(th){store.set('theme',th.dataset.setTheme);applyTheme();th.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===th)))}
+  const pd=e.target.closest('[data-period]');if(pd){usagePeriod=pd.dataset.period;store.set('usagePeriod',usagePeriod);renderUsage()}
+  if(e.target.tagName==='DIALOG')e.target.close(); // clicking the dimmed backdrop closes a dialog
+});
+document.addEventListener('change',e=>{if(e.target.name==='size')setSize(e.target.value);else if(e.target.name==='pref')setPref(e.target)});
+// Hover tips on the Usage charts (each bar and row carries its numbers in data-tip)
+document.addEventListener('pointerover',e=>{const t=e.target.closest?.('#usage [data-tip],#rail [data-tip]');if(!t)return;const tip=$('tip');
+  tip.textContent=t.dataset.tip;tip.classList.remove('hidden');const r=t.getBoundingClientRect(),w=tip.offsetWidth;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+'px'});
+document.addEventListener('pointerout',e=>{if(e.target.closest?.('#usage [data-tip],#rail [data-tip]'))hideTip()});
+$('search').oninput=renderTree;
+document.addEventListener('keydown',e=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),dlg=$('modal').open||$('setup').open;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();const m=MODES.find(x=>document.body.classList.contains('mode-'+x));setMode(MODES[(MODES.indexOf(m)+1)%3]);return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='/'){e.preventDefault();showShortcuts();return}
+  if(e.key==='Escape'&&e.target===$('search')&&$('search').value){$('search').value='';renderTree();return}
+  if(typing||dlg||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;
+  if(k==='/'){e.preventDefault();if(narrow())document.body.classList.add('m-side');$('search').focus();$('search').select()}
+  else if(k==='?')showShortcuts();
+  else if(k==='j'&&cur)jumpTo(curTick+1);
+  else if(k==='k'&&cur)jumpTo(curTick-1);
+  else if(k==='d'&&cur)toggleRail();
+  else if(k==='o')act({dataset:{act:'home'}});
+  else if(k==='u')act({dataset:{act:'usage'}});
+  else if(k==='s')openSetup();
+});
+
+load().then(route);
+</script></body></html>
