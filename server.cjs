@@ -184,12 +184,36 @@ function du(p, budget = { n: 20000 }) {
   }
   return { size, files };
 }
+// Before / after for a file Claude edited: Claude Code saves each file as it was before Claude's first change in a
+// session (~/.claude/file-history/<session>/<hash>@v1, used by /rewind); the session file says which hash belongs to
+// which path. Only paths listed there can be read, so this never opens arbitrary files.
+const MAX_TEXT = 3e6;
+function readText(f) {
+  try { const st = fs.statSync(f); if (!st.isFile()) return null; if (st.size > MAX_TEXT) return { tooBig: true };
+    const b = fs.readFileSync(f); return b.includes(0) ? { binary: true } : { text: b.toString('utf8') }; } catch { return null; }
+}
+function beforeAfter(s, file) {
+  let hash = null, known = false;
+  for (const l of fs.readFileSync(s.file, 'utf8').split('\n')) {
+    if (!l.includes('"file-history-snapshot"')) continue;
+    let j; try { j = JSON.parse(l); } catch { continue; }
+    for (const [k, v] of Object.entries(j.snapshot?.trackedFileBackups || {})) {
+      const full = path.isAbsolute(k) ? k : path.resolve(s.cwd || v?.realParentDir || '/', k);
+      if (full !== file) continue;
+      known = true; if (v?.backupFileName) hash ??= String(v.backupFileName).split('@')[0];
+    }
+  }
+  if (!known) return null;
+  const dir = path.join(CLAUDE, 'file-history', s.id), v1 = hash && /^[0-9a-f]+$/.test(hash) ? path.join(dir, hash + '@v1') : null;
+  return { before: v1 && fs.existsSync(v1) ? readText(v1) : null, created: !!hash && !(v1 && fs.existsSync(v1)), saved: !!hash, now: readText(file) };
+}
+
 const mdFiles = (dir, pattern) => { try { return fs.readdirSync(dir).filter(f => pattern.test(f)).sort(); } catch { return []; } };
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in index.html.
-const UI_VERSION = '4';
+const UI_VERSION = '5';
 const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-UI-Version': UI_VERSION });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
@@ -248,6 +272,13 @@ async function handle(req, res) {
     const f = path.join(PROJ, s.project, s.id, 'subagents', `agent-${a}.jsonl`);
     if (!fs.existsSync(f)) throw new HttpError(404, 'This subagent left no transcript');
     return send(res, 200, { lines: await readLines(f), ...(subagents(s).find(x => x.agentId === a) || {}) });
+  }
+
+  if (u.pathname === '/api/before') { // a file Claude edited: as it was before the session, and as it is now
+    const s = find(u.searchParams.get('id')); if (!s) throw new HttpError(404, 'Session not found');
+    const r = beforeAfter(s, path.resolve(u.searchParams.get('path') || ''));
+    if (!r) throw new HttpError(404, 'This session saved no original of that file');
+    return send(res, 200, r);
   }
 
   if (u.pathname === '/api/claude-dir') { // what's inside ~/.claude, for the "Claude folder" map
