@@ -70,6 +70,7 @@ public/                 everything the browser loads
                         base, layout (sidebar), overview, conversation, details, dialogs, usage, responsive
   js/                   one file per feature, see below
   fonts/                Instrument Sans (interface), Source Serif 4 (Claude's replies), JetBrains Mono (code)
+                        and their license, OFL.txt
 startServer.sh          (re)starts the server and opens the page in a new window
 install-launcher.sh     optional: adds or removes the app menu entry
 launcher/               the menu entry's icon
@@ -122,3 +123,9 @@ The server listens on `127.0.0.1` only, and only you can read your sessions thro
 - **"Claude Sessions didn't start":** the reason is in `server.log` in this folder.
 - **Very large sessions** (hundreds of MB) are read in full each time they change, which takes a moment.
 - **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.
+
+## License
+
+The fonts in `public/fonts/` are under the SIL Open Font License 1.1 (see `public/fonts/OFL.txt`).
+
+Claude Sessions is not made by or affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.
