@@ -10,9 +10,20 @@ It only **reads** files. It never sends messages, edits or deletes anything, and
 ./startServer.sh
 ```
 
-This stops a server that is still running from before, starts the current one and opens <http://localhost:4567>.
+This stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens <http://localhost:4567> in a new browser window.
 
-Needs Node.js 18 or newer. Nothing to install: no dependencies, no build step.
+Needs Linux and Node.js 18 or newer. Nothing to install: no dependencies, no build step.
+
+**Optional: app menu entry.** To get "Claude Sessions" in your app menu, run once:
+
+```bash
+./install-launcher.sh            # add the menu entry
+./install-launcher.sh --remove   # take it out again
+```
+
+Clicking it does the same as `./startServer.sh`. The entry points to wherever this folder is; if you move the folder, run the script again.
+
+A new window works with Firefox and Chromium-based browsers (Chrome, Chromium, Brave, Vivaldi, Edge, Opera). With any other default browser the page opens in a tab instead.
 
 ## What it shows
 
@@ -51,7 +62,9 @@ public/                 everything the browser loads
                         base, layout (sidebar), overview, conversation, details, dialogs, usage, responsive
   js/                   one file per feature, see below
   fonts/                Instrument Sans (interface), Source Serif 4 (Claude's replies), JetBrains Mono (code)
-startServer.sh          (re)starts the server and opens the page
+startServer.sh          (re)starts the server and opens the page in a new window
+install-launcher.sh     optional: adds or removes the app menu entry
+launcher/               the menu entry's icon
 ```
 
 The scripts in `public/js/` are plain scripts that share one scope, loaded in this order (see the end of `index.html`):
@@ -89,4 +102,5 @@ The server listens on `127.0.0.1` only. Only this page can use its API: every re
 
 - **"This page was updated, but the server behind it is still the old version":** run `./startServer.sh` again.
 - **"Port 4567 is already in use":** another copy is running. `./startServer.sh` stops it, or run `fuser -k 4567/tcp`.
+- **"Claude Sessions didn't start":** the reason is in `server.log` in this folder.
 - **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.
