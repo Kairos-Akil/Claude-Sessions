@@ -154,7 +154,7 @@ function rowsHtml(items,groupOf,openGroup){
   if(groups.size===1&&!openGroup)return `<ul class="plist">${items.map(row).join('')}</ul>`;
   let first=true;
   return [...groups].map(([g,list])=>{const open=openGroup?g===openGroup:first;first=false;
-    return `<details class="pgroup"${open?' open':''} data-group="${esc(g)}"><summary><span class="chev"></span><span class="g">${esc(g==='~'?'Home (~)':g)}</span><span class="count">${list.length}</span></summary><ul class="plist">${list.map(row).join('')}</ul></details>`}).join('');
+    return `<details class="fold-card pgroup"${open?' open':''} data-group="${esc(g)}"><summary><span class="chev"></span><span class="g">${esc(g==='~'?'Home (~)':g)}</span><span class="count">${list.length}</span></summary><ul class="plist">${list.map(row).join('')}</ul></details>`}).join('');
 }
 async function showSection(k,openFolder){
   if(!SEC[k])k='overview';markSection(k);const seq=++pseq,v=$('pview');v.scrollTop=0;
@@ -227,7 +227,7 @@ function settingsHtml(obj,p){
   return (scope?`<p class="scope">${esc(scope)}</p>`:'')
     +(rows.length?`<table class="stable"><thead><tr><th>Setting</th><th>What it does</th><th>Value</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="note">No settings in this file yet.</p>')
     // Folded by default: useful when you look for something, noise when you don't
-    +(sug.length?`<details class="vsec"><summary><span class="chev"></span>Settings you could add <span class="count">${sug.length}</span></summary>
+    +(sug.length?`<details class="fold-card vsec"><summary><span class="chev"></span>Settings you could add <span class="count">${sug.length}</span></summary>
       <p>Not set in this file. Add them with your editor, or ask Claude to change its own settings.</p>
       <table class="stable"><tbody>${sug.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('')}</tbody></table></details>`:'');
 }

@@ -4,10 +4,7 @@
 body:not(.reading) #rail,body.rail-hidden #rail{display:none}
 .rail-head{display:flex;align-items:center;justify-content:space-between;padding:.3rem .2rem .1rem .5rem}
 .rail-head h2{font:600 var(--fs-base) var(--sans);margin:0}
-.rsec{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r);flex:none}
-.rsec>summary{display:flex;align-items:center;gap:.5rem;padding:.6rem .75rem;font:600 var(--fs-sm) var(--sans);color:var(--ink-2);border-radius:var(--r)}
-.rsec>summary:hover{background:var(--hover)}
-.rsec>summary .count{margin-left:auto}
+.rsec{background:var(--bg);flex:none} /* a fold card on the darker sidebar background */
 .rbody{padding:0 .3rem .55rem}
 .rlist{list-style:none;margin:0;padding:0}
 .showall{display:block;margin:.5rem .45rem 0}

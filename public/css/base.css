@@ -57,6 +57,12 @@ svg{flex:none}
 .sw{width:.55rem;height:.55rem;border-radius:.15rem;background:var(--fc);flex:none}
 .muted{color:var(--muted)}
 .grow{flex:1}
+/* Fold-out card: a bordered box whose header opens and closes it (used in Session details, the memory folders
+   in Claude setup, and "Settings you could add"). Where it sits decides only its background and spacing. */
+.fold-card{border:1px solid var(--rule);border-radius:var(--r);background:var(--raise)}
+.fold-card>summary{display:flex;align-items:center;gap:.5rem;padding:.6rem .75rem;font:600 var(--fs-sm) var(--sans);color:var(--ink-2);border-radius:var(--r)}
+.fold-card>summary:hover{background:var(--hover)}
+.fold-card>summary .count{margin-left:auto}
 /* Small text links that do something on this page (Show all, ← back, show a hidden value) */
 .link{font:500 var(--fs-xs) var(--sans);color:var(--clay-ink);background:none;border:0;padding:0;cursor:pointer}
 .link:hover{text-decoration:underline}
