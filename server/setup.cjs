@@ -6,22 +6,29 @@ const { sessions, projectDirs, decodeProject } = require('./sessions.cjs');
 
 // The Setup panel may only show Claude Code's own files: settings, CLAUDE.md, memory, skills, subagent
 // definitions, custom commands and plans. The real path (after following symlinks) must match too.
+// A memory folder may be a link to somewhere else (for example a notes vault), so for memory the target only has to be a
+// Markdown file; everything else must also match after following links, so a disguised link can't open other files.
 const READABLE = /(\/CLAUDE\.md|\/\.claude\/settings(\.local)?\.json|\/\.claude\/(skills\/[^/]+\/SKILL\.md|agents\/[^/]+\.md|commands\/[^/]+\.md|plans\/[^/]+\.md))$/;
+const isMemory = p => { const rel = path.relative(PROJ, p).split(path.sep); return rel.length === 3 && rel[0] !== '..' && rel[1] === 'memory' && rel[2].endsWith('.md'); };
 function readable(f) {
-  const ok = p => {
-    const rel = path.relative(PROJ, p).split(path.sep);
-    if (rel.length === 3 && rel[0] !== '..' && rel[1] === 'memory' && rel[2].endsWith('.md')) return true;
-    return READABLE.test(p);
-  };
-  if (!ok(f)) return false;
-  try { return ok(fs.realpathSync(f)); } catch { return true; } // a file that doesn't exist yet is shown as "not created"
+  if (!isMemory(f) && !READABLE.test(f)) return false;
+  let real; try { real = fs.realpathSync(f); } catch { return true; } // a file that doesn't exist yet is shown as "not created"
+  return isMemory(f) ? real.endsWith('.md') : READABLE.test(real);
+}
+
+// The title and one-line description from a Markdown file's header (--- name: … description: … ---), if it has one
+function frontmatter(f) {
+  let head = ''; try { const fd = fs.openSync(f, 'r'), b = Buffer.alloc(4096); head = b.toString('utf8', 0, fs.readSync(fd, b, 0, 4096, 0)); fs.closeSync(fd); } catch { return {}; }
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head); if (!m) return {};
+  const get = k => (new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(m[1])?.[1] || '').trim().replace(/^(["'])(.*)\1$/, '$2');
+  return { title: get('name'), desc: get('description') };
 }
 
 const mdFiles = (dir, pattern) => { try { return fs.readdirSync(dir).filter(f => pattern.test(f)).sort(); } catch { return []; } };
 
 // Every settings, CLAUDE.md, memory, skill, subagent, command and plan file, grouped for the Setup panel
 function configGroups(cwd) {
-  const item = (label, p, sub) => ({ label, path: p, sub, exists: fs.existsSync(p) });
+  const item = (label, p, sub) => ({ label, path: p, sub, exists: fs.existsSync(p), ...(p.endsWith('.md') ? frontmatter(p) : {}) });
   const settings = [item('All projects', path.join(CLAUDE, 'settings.json'))];
   const instructions = [item('All projects', path.join(CLAUDE, 'CLAUDE.md'))];
   if (cwd && isDir(cwd) && cwd !== HOME) { // in your home folder these would be the same files as "All projects"

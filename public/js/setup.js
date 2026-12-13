@@ -105,64 +105,111 @@ const DIR_DOCS={projects:'Every session transcript (one folder per project folde
   backups:'Backups of ~/.claude.json.','stats-cache.json':'Numbers behind /stats.',ide:'Connections to your editor.',debug:'Debug logs.',jobs:'Background jobs.',
   daemon:'The background helper process.','daemon.lock':'Stops two helpers running at once.','daemon.log':'Log of the background helper.',security:'Security checks state.',
   'keybindings.json':'Your custom keyboard shortcuts.','output-styles':'Your own output styles.',hooks:'Hook scripts.',downloads:'Downloaded files.',logs:'Logs.'};
-const HELP={settings:'Claude Code settings: permissions, hooks, model and more. Each row below says what a setting does.',
-  instructions:'Instructions Claude reads at the start of every session in this scope.',
-  memory:'Notes Claude saved about this folder. MEMORY.md is the index Claude loads each session; each other file holds one fact.',
-  skills:'A skill is a set of instructions Claude loads when a task matches its description.',
-  agents:'Subagent definitions: specialised helpers Claude can hand work to.',
-  commands:'Your own slash commands. Typing the name in Claude Code runs the prompt in the file.',
-  plans:'Plans Claude wrote in plan mode, newest first.',
-  folder:'What Claude Code keeps on your computer, and what each part is for.'};
+// The panel has two levels, so it never shows everything at once:
+//   1. a section (Overview, Settings, Instructions, Memory, …) listed on the left, with what it contains
+//   2. one file of that section, opened from the list, with a link back
+// Sections you have nothing in (e.g. no custom commands) aren't listed at all.
+const SECTIONS=[
+  ['overview','Overview','What Claude Code reads every time a session starts, all in one place.'],
+  ['settings','Settings','Permissions, model, plugins, hooks and more. Each row says what a setting does.'],
+  ['instructions','Instructions','CLAUDE.md files: instructions Claude reads at the start of every session.'],
+  ['memory','Memory','Notes Claude saved about your projects. Each folder\'s MEMORY.md is an index Claude loads every session; it opens the other notes when they matter.'],
+  ['skills','Skills','Instructions Claude loads when a task matches a skill\'s description.'],
+  ['agents','Subagents','Specialised helpers Claude can hand work to.'],
+  ['commands','Commands','Your own slash commands. Typing the name in Claude Code runs the prompt in the file.'],
+  ['plans','Plans','Plans Claude wrote in plan mode, newest first.'],
+  ['folder','Claude folder','What Claude Code keeps in ~/.claude, and what each part is for.']];
+const SEC=Object.fromEntries(SECTIONS.map(([k,title,help])=>[k,{title,help}]));
 const SCOPES=[[/\/\.claude\/settings\.json$/,p=>p.startsWith(HOME_PREFIX+'/.claude/')?'Your settings: they apply to you in every project. Project settings and local settings override them.':'Shared project settings: they apply to everyone working in this folder (commit it to git to share). Your local settings override them.'],
   [/settings\.local\.json$/,()=>'Your local settings for this project only. They override shared project settings and your own settings.']];
 let HOME_PREFIX='';
-let pfiles=[],pseq=0,praw=false,pcurFile=null;
+let P={},pseq=0,praw=false,pcurFile=null,psec='overview';
+const files=k=>(P[k]||[]).filter(i=>i.exists);
+// A readable title: the file's own name if it has one, with dashes turned into spaces (all-in-one-idea → All in one idea)
+const itemTitle=i=>{const t=(i.title||i.label).replace(/\.md$/,'').replace(/[-_]+/g,' ').trim();return t?t[0].toUpperCase()+t.slice(1):i.label};
+const countText={settings:n=>plural(n,'file'),instructions:n=>plural(n,'CLAUDE.md file'),memory:n=>plural(n,'note'),skills:n=>plural(n,'skill'),
+  agents:n=>plural(n,'subagent'),commands:n=>plural(n,'command'),plans:n=>plural(n,'plan')};
 
+// select: nothing (overview), "kind:<section>", a file to open, or a memory folder (its notes are shown)
 async function openSetup(select){
   const cwd=cur?session.cwd||'':'';
   let groups;try{groups=await getJSON('/api/config?cwd='+encodeURIComponent(cwd))}catch(e){alert(`Couldn't load your Claude files: ${e.message}`);return}
   HOME_PREFIX=(groups[0]?.items[0]?.path||'').replace(/\/\.claude\/settings\.json$/,'');
-  pfiles=[{kind:'folder',label:'Claude folder',path:'folder:',exists:true},...groups.flatMap(g=>g.items.map(i=>({...i,kind:g.kind})))];
-  $('pfiles').innerHTML=`<h3 class="k-folder">Overview</h3><button class="k-folder" data-act="file" data-path="folder:">What's in ~/.claude</button>`+groups.map(g=>{let sub='';
-    return `<h3 class="k-${g.kind}">${esc(g.title)}</h3>`
-      +(g.items.length?'':`<p class="none">${g.kind==='memory'?'No memory saved yet':'None yet'}</p>`)
-      +g.items.map(i=>(i.sub&&i.sub!==sub?`<h4>${esc(sub=i.sub)}</h4>`:'')
-        +`<button class="k-${g.kind}${i.exists?'':' missing'}" data-act="file" data-path="${esc(i.path)}">${esc(i.label)}${i.exists?'':' (not created)'}</button>`).join('');
-  }).join('');
+  P=Object.fromEntries(groups.map(g=>[g.kind,g.items.map(i=>({...i,kind:g.kind}))]));
+  const shown=SECTIONS.filter(([k])=>['overview','settings','instructions','folder'].includes(k)||files(k).length);
+  $('pfiles').innerHTML=shown.map(([k,title])=>`<button class="k-${k}" data-act="psec" data-sec="${k}"><span>${esc(title)}</span>${countText[k]?`<span class="count">${files(k).length}</span>`:''}</button>`).join('');
   if(!$('setup').open)$('setup').showModal();
-  let target;
-  if(select?.startsWith('kind:'))target=pfiles.find(f=>f.kind===select.slice(5)&&f.exists)||pfiles.find(f=>f.kind===select.slice(5));
-  else{const inDir=f=>select&&f.path.startsWith(select+'/');
-    target=pfiles.find(f=>f.path===select)||pfiles.find(f=>inDir(f)&&f.path.endsWith('/MEMORY.md'))||pfiles.find(inDir)}
-  pickFile((target||pfiles.find(f=>f.kind==='settings')||pfiles[0]).path);
+  const all=Object.values(P).flat(),file=all.find(f=>f.path===select&&f.exists);
+  if(select?.startsWith('kind:'))showSection(select.slice(5));
+  else if(file)openPFile(file.path);
+  else if(select&&all.some(f=>f.path.startsWith(select+'/')))showSection('memory',select); // a memory folder
+  else showSection('overview');
 }
-async function pickFile(p){
-  const f=pfiles.find(x=>x.path===p);if(!f)return;const seq=++pseq;praw=false;
-  document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.path===p)));
-  const pn=$('setup');pn.className='';pn.classList.add('k-'+f.kind);
-  $('vkind').textContent=f.kind==='folder'?'folder':f.kind;$('vpath').textContent=f.kind==='folder'?'~/.claude':tilde(p);$('vcopy').dataset.copy=f.kind==='folder'?HOME_PREFIX+'/.claude':p;
-  $('vhelp').textContent=HELP[f.kind]||'';$('vbody').innerHTML='<p class="note">Loading…</p>';$('vraw').classList.add('hidden');
-  if(f.kind==='folder'){
-    let r;try{r=await getJSON('/api/claude-dir')}catch(e){$('vbody').innerHTML=`<p class="note err">${esc(e.message)}</p>`;return}
+function markSection(k){psec=k;document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.sec===k)));$('setup').className='k-'+k}
+const sectionHead=k=>`<header class="vtop"><h3>${esc(SEC[k].title)}</h3><p>${esc(SEC[k].help)}</p></header>`;
+// A list of files as readable rows: title and one-line description, grouped (by folder, or yours / this project)
+function rowsHtml(items,groupOf,openGroup){
+  const groups=new Map();for(const i of items){const g=groupOf(i);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(i)}
+  const row=i=>`<li><button class="prow-btn" data-act="pfile" data-path="${esc(i.path)}"><span class="t">${esc(i.label==='MEMORY.md'?'Index (MEMORY.md)':itemTitle(i))}</span>${i.desc||i.label==='MEMORY.md'?`<span class="d">${esc(i.label==='MEMORY.md'?'Loaded at the start of every session in this folder':i.desc)}</span>`:''}</button></li>`;
+  if(groups.size===1&&!openGroup)return `<ul class="plist">${items.map(row).join('')}</ul>`;
+  let first=true;
+  return [...groups].map(([g,list])=>{const open=openGroup?g===openGroup:first;first=false;
+    return `<details class="pgroup"${open?' open':''} data-group="${esc(g)}"><summary><span class="chev"></span><span class="g">${esc(g==='~'?'Home (~)':g)}</span><span class="count">${list.length}</span></summary><ul class="plist">${list.map(row).join('')}</ul></details>`}).join('');
+}
+async function showSection(k,openFolder){
+  if(!SEC[k])k='overview';markSection(k);const seq=++pseq,v=$('pview');v.scrollTop=0;
+  if(k==='overview'){
+    v.innerHTML=sectionHead('overview')+`<div class="pcards">${SECTIONS.filter(([s])=>s!=='overview'&&(s==='folder'||files(s).length||s==='settings'||s==='instructions')).map(([s,title,help])=>{
+      const n=files(s).length,folders=new Set(files(s).map(i=>i.sub)).size;
+      const what=s==='folder'?'Sizes and what each part is for':s==='memory'?`${plural(n,'note')} in ${plural(folders,'folder')}`:n?countText[s](n):'None yet';
+      return `<button class="pcard k-${s}" data-act="psec" data-sec="${s}"><span class="t">${esc(title)}</span><span class="n">${esc(what)}</span><span class="d">${esc(help)}</span></button>`}).join('')}</div>`;
+    return;
+  }
+  if(k==='folder'){
+    v.innerHTML=sectionHead(k)+'<div class="vbody"><p class="note">Loading…</p></div>';
+    let r;try{r=await getJSON('/api/claude-dir')}catch(e){v.querySelector('.vbody').innerHTML=`<p class="note err">${esc(e.message)}</p>`;return}
     if(seq!==pseq)return;
-    $('vbody').innerHTML=`<table class="stable fmap"><thead><tr><th>Name</th><th>What it is</th><th>Size</th><th>Files</th></tr></thead><tbody>`
+    v.querySelector('.vbody').innerHTML=`<table class="stable fmap"><thead><tr><th>Name</th><th>What it is</th><th>Size</th><th>Files</th></tr></thead><tbody>`
       +r.entries.map(e=>`<tr><td><code>${esc(e.name)}${e.dir?'/':''}</code></td><td class="desc">${esc(DIR_DOCS[e.name]||'Used by Claude Code.')}</td><td>${kb(e.size)}</td><td>${e.dir?e.files:''}</td></tr>`).join('')
       +(r.extra?`<tr><td><code>${esc(r.extra.name)}</code></td><td class="desc">Outside this folder: your account, MCP servers, which folders you trusted, and /config choices.</td><td>${kb(r.extra.size)}</td><td></td></tr>`:'')+'</tbody></table>';
     return;
   }
-  let r;try{r=await getJSON('/api/file?path='+encodeURIComponent(p))}
-  catch(e){if(seq===pseq)$('vbody').innerHTML=`<p class="note err">Couldn't open this file: ${esc(e.message)}</p>`;return}
-  if(seq!==pseq)return; // you picked another file meanwhile
-  pcurFile={f,content:r.content,missing:r.missing};showFile();
+  // Settings and instructions: usually just one or two files, so open the first straight away (tabs switch between them)
+  if(k==='settings'||k==='instructions'){
+    const list=files(k);
+    if(list.length)return openPFile(list[0].path);
+    v.innerHTML=sectionHead(k)+`<div class="vbody"><p class="note">${k==='settings'?'You have no settings file yet, so Claude Code uses its defaults.':'You have no CLAUDE.md yet.'}</p></div>`;
+    return;
+  }
+  const list=files(k);
+  v.innerHTML=sectionHead(k)+`<div class="vbody">${list.length?rowsHtml(list,i=>i.sub||'',k==='memory'&&openFolder?tilde(folderOfMemory(openFolder,list)):null):'<p class="note">Nothing here yet.</p>'}</div>`;
+  if(openFolder)v.querySelector('.pgroup[open]')?.scrollIntoView({block:'nearest'}); // came from one folder's memory button
 }
-function showFile(){
-  const{f,content,missing}=pcurFile,p=f.path,isJson=p.endsWith('.json');
-  $('vraw').classList.toggle('hidden',!isJson||missing||!content.trim());$('vraw').textContent=praw?'Show explained':'Show raw file';
-  if(missing){$('vbody').innerHTML=(isJson?settingsHtml({},p):'')+'<p class="note">This file doesn\'t exist yet.</p>';return}
-  if(!content.trim()){$('vbody').innerHTML='<p class="note">This file is empty.</p>';return}
-  if(isJson&&!praw){let obj;try{obj=JSON.parse(content)}catch(e){$('vbody').innerHTML=`<p class="note err">This file isn't valid JSON (${esc(e.message)}), so Claude Code ignores it.</p><pre>${esc(content)}</pre>`;return}
-    $('vbody').innerHTML=settingsHtml(obj,p);return}
-  $('vbody').innerHTML=p.endsWith('.md')?`<div class="md">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre>${esc(content)}</pre>`;
+// The folder heading a memory directory is listed under
+const folderOfMemory=(dir,list)=>{const i=list.find(f=>f.path.startsWith(dir+'/'));return i?.sub||''};
+// One file: a way back (or tabs, for settings and instructions), its name and path, then the content
+async function openPFile(p){
+  const f=Object.values(P).flat().find(x=>x.path===p);if(!f)return;
+  markSection(f.kind);const seq=++pseq;praw=false;
+  pcurFile={f,content:null};drawPFile();
+  let r;try{r=await getJSON('/api/file?path='+encodeURIComponent(p))}
+  catch(e){if(seq===pseq)$('pview').querySelector('.vbody').innerHTML=`<p class="note err">Couldn't open this file: ${esc(e.message)}</p>`;return}
+  if(seq!==pseq)return; // you picked another file meanwhile
+  pcurFile={f,content:r.content,missing:r.missing};drawPFile();
+}
+function drawPFile(){
+  const{f,content,missing}=pcurFile,k=f.kind,p=f.path,isJson=p.endsWith('.json');
+  const tabbed=k==='settings'||k==='instructions',tabs=files(k);
+  const top=tabbed?sectionHead(k)+(tabs.length>1?`<div class="seg ptabs" role="group" aria-label="Which file">${tabs.map(t=>`<button data-act="pfile" data-path="${esc(t.path)}" aria-pressed="${t.path===p}">${esc(t.label)}</button>`).join('')}</div>`:'')
+    :`<header class="vtop"><button class="pback" data-act="psec" data-sec="${k}">← ${esc(SEC[k].title)}</button><h3>${esc(f.label==='MEMORY.md'?'Index (MEMORY.md)':itemTitle(f))}</h3>${f.desc?`<p>${esc(f.desc)}</p>`:''}</header>`;
+  const pathLine=`<div class="ppath"><code title="${esc(p)}">${esc(tilde(p))}</code>${copyBtn(p,'Copy path')}${isJson&&content?.trim()?`<button class="btn small" data-act="raw">${praw?'Show explained':'Show raw file'}</button>`:''}</div>`;
+  let body;
+  if(content==null&&!missing)body='<p class="note">Loading…</p>';
+  else if(missing)body='<p class="note">This file doesn\'t exist yet.</p>';
+  else if(!content.trim())body='<p class="note">This file is empty.</p>';
+  else if(isJson&&!praw){let obj;try{obj=JSON.parse(content);body=settingsHtml(obj,p)}catch(e){body=`<p class="note err">This file isn't valid JSON (${esc(e.message)}), so Claude Code ignores it.</p><pre class="pre">${esc(content)}</pre>`}}
+  else body=p.endsWith('.md')?`<div class="md filebox">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre class="pre filebox">${esc(content)}</pre>`;
+  const v=$('pview');v.innerHTML=top+pathLine+`<div class="vbody">${body}</div>`;
 }
 // Settings explained: every setting in the file with what it does and its value, then common ones you could add
 function settingsHtml(obj,p){
@@ -177,10 +224,12 @@ function settingsHtml(obj,p){
     return `<tr><td><code>${esc(k)}</code></td><td class="desc">${d?esc(d[0]):'<span class="muted">Not in the documented settings (it may be new, internal or misspelled).</span>'}${d?.[1]?`<span class="vals">Options: ${esc(d[1])}</span>`:''}</td><td>${fmtVal(k,v)}</td></tr>`}).join('');
   const have=new Set(rows.map(r=>r[0]));
   const sug=SUGGEST.filter(k=>!have.has(k));
-  return (scope?`<div class="scope">${esc(scope)}</div>`:'')
+  return (scope?`<p class="scope">${esc(scope)}</p>`:'')
     +(rows.length?`<table class="stable"><thead><tr><th>Setting</th><th>What it does</th><th>Value</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="note">No settings in this file yet.</p>')
-    +`<div class="vsec"><h3>Settings you could add</h3><p>Not set in this file. Add them with your editor, or ask Claude to change its own settings.</p>
-      <table class="stable"><tbody>${sug.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+    // Folded by default: useful when you look for something, noise when you don't
+    +(sug.length?`<details class="vsec"><summary><span class="chev"></span>Settings you could add <span class="count">${sug.length}</span></summary>
+      <p>Not set in this file. Add them with your editor, or ask Claude to change its own settings.</p>
+      <table class="stable"><tbody>${sug.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('')}</tbody></table></details>`:'');
 }
 function fmtVal(k,v){
   if(typeof v==='boolean')return `<span class="chip ${v?'on':'off'}">${v?'On':'Off'}</span>`;
@@ -188,7 +237,8 @@ function fmtVal(k,v){
   if(typeof v!=='object')return `<code class="chip">${esc(v)}</code>`;
   if(Array.isArray(v))return v.length?v.map(x=>`<code class="chip">${esc(typeof x==='string'?x:JSON.stringify(x))}</code>`).join(''):'<span class="muted">none</span>';
   if(k==='env')return Object.keys(v).map(n=>`<div><code>${esc(n)}</code> = <span class="secret" data-v="${esc(v[n])}">••••</span><button class="reveal" data-act="reveal">show</button></div>`).join(''); // values may be secrets
-  if(k==='enabledPlugins')return Object.entries(v).map(([n,on])=>`<div><span class="chip ${on?'on':'off'}">${on?'On':'Off'}</span> ${esc(n.split('@')[0])}<span class="muted" style="font-size:.72rem"> @${esc(n.split('@')[1]||'')}</span></div>`).join('');
+  // Plugins as one compact list: switched-on ones first; the marketplace they come from is in the tooltip
+  if(k==='enabledPlugins')return Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([n,on])=>`<span class="chip ${on?'on':'off'}" title="${esc(n)} · ${on?'on':'off'}">${on?'':'off: '}${esc(n.split('@')[0])}</span>`).join('');
   if(k==='hooks')return Object.entries(v).map(([ev,list])=>`<div><code class="chip">${esc(ev)}</code> ${plural(Array.isArray(list)?list.reduce((a,x)=>a+(x?.hooks?.length||1),0):1,'command')}</div>`).join('')+`<details><summary class="muted" style="font-size:.75rem">Show commands</summary><pre style="font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre></details>`;
   if(k==='modelSettings')return Object.entries(v).map(([m,o])=>`<div>${esc(modelName(m)||m)}: ${Object.entries(o||{}).map(([a,b])=>`<code class="chip">${esc(a)} ${esc(b)}</code>`).join('')}</div>`).join('');
   return `<pre style="margin:0;font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre>`;

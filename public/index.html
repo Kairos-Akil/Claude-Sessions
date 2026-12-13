@@ -76,15 +76,11 @@
 </dialog>
 
 <dialog id="setup" aria-labelledby="ptitle">
-  <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>Everything Claude Code reads: settings, instructions, memory, skills, commands, plans, and what's inside your Claude folder.</p></div>
+  <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>What Claude Code reads every time a session starts.</p></div>
     <button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
   <div class="pbody">
-    <nav id="pfiles" aria-label="Files"></nav>
-    <section class="viewer">
-      <div class="vhead"><span class="kind" id="vkind"></span><code id="vpath"></code><button class="btn small" id="vcopy" data-act="copy">Copy path</button><button class="btn small hidden" id="vraw" data-act="raw">Show raw file</button></div>
-      <p id="vhelp"></p>
-      <div id="vbody"></div>
-    </section>
+    <nav id="pfiles" aria-label="Sections"></nav>
+    <section class="viewer" id="pview" aria-live="polite"></section>
   </div>
 </dialog>
 <script src="/js/core.js"></script>

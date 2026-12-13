@@ -23,7 +23,8 @@
   .ugrid{grid-template-columns:1fr}
   .pbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}
   #pfiles{max-height:32vh;border-right:0;border-bottom:1px solid var(--rule)}
-  .vhead{padding:.9rem 1rem 0}#vhelp{margin:.45rem 1rem .7rem}#vbody{margin:0 1rem 1rem}
+  .viewer{padding:1rem}
+  #pfiles{flex-direction:row;flex-wrap:wrap}#pfiles button{width:auto}
   .sbody{padding-left:.85rem}
   .stable td:first-child{white-space:normal}
 }

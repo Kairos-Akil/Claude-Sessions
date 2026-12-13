@@ -17,8 +17,9 @@ function act(t,e){
   else if(a==='setup')openSetup(t.dataset.path);
   else if(a==='shortcuts')showShortcuts();
   else if(a==='close-dialog')t.closest('dialog').close();
-  else if(a==='file')pickFile(t.dataset.path);
-  else if(a==='raw'){praw=!praw;showFile()}
+  else if(a==='psec')showSection(t.dataset.sec);
+  else if(a==='pfile')openPFile(t.dataset.path);
+  else if(a==='raw'){praw=!praw;drawPFile()}
   else if(a==='reveal'){const s=t.previousElementSibling;const shown=s.textContent!=='••••';s.textContent=shown?'••••':s.dataset.v;t.textContent=shown?'show':'hide'}
   else if(a==='copy')copyText(t,t.dataset.copy);
   else if(a==='resume'&&session.id)copyText(t,resumeCmd(session),'Copied. Paste it in your terminal');
