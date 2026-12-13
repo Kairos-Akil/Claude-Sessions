@@ -94,15 +94,19 @@ Or use the [feedback form](https://tally.so/r/jeBzxa) directly, or [open an issu
 
 ## Get started
 
-You need Linux and [Node.js](https://nodejs.org/) 18 or newer. Nothing else to install.
+Works on Linux, macOS and Windows. You need [Node.js](https://nodejs.org/) 18 or newer; nothing else to install.
 
 ```bash
 git clone https://github.com/Kairos-Akil/Claude-Sessions.git
 cd Claude-Sessions
-./startServer.sh
 ```
 
-That's it: the page opens in a new browser window.
+Then start it:
+
+- **Linux and macOS:** `./startServer.sh`
+- **Windows:** double-click `startServer.cmd` (or run it in a terminal)
+
+That's it: the page opens in your browser.
 
 ---
 
@@ -110,30 +114,32 @@ That's it: the page opens in a new browser window.
 
 ### Starting and stopping
 
-`./startServer.sh` stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens http://localhost:4567.
+The start script (`startServer.sh`, `startServer.cmd`, or `node start.cjs` on any system) stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens http://localhost:4567. To stop it for good, end the `node server.cjs` process, or restart your computer.
 
-Always open it this way (or with the app menu entry below): it hands the page the key that keeps other users of the computer out of your sessions. After that, reloading or a bookmark works too.
+Always open it this way (or with the Linux app menu entry below): it hands the page the key that keeps other users of the computer out of your sessions. After that, reloading or a bookmark works too.
 
 | Setting (environment variable) | What it does |
 |---|---|
-| `CLAUDE_SESSIONS_PORT` | Use another port than 4567, e.g. `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh` |
+| `CLAUDE_SESSIONS_PORT` | Use another port than 4567, e.g. `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh` (Windows: `set CLAUDE_SESSIONS_PORT=4568` first) |
 | `CLAUDE_CONFIG_DIR` | Claude Code's own setting for keeping its files somewhere else than `~/.claude`; this app follows it |
-| `CLAUDE_SESSIONS_DEBUG` | `CLAUDE_SESSIONS_DEBUG=1 ./startServer.sh` writes every request the page makes to `server.log`, with whether and how fast it was answered |
+| `CLAUDE_SESSIONS_DEBUG` | `CLAUDE_SESSIONS_DEBUG=1` writes every request the page makes to `server.log`, with whether and how fast it was answered |
 
-### App menu entry (optional)
+### App menu entry (optional, Linux)
 
 ```bash
 ./install-launcher.sh            # add "Claude Sessions" to your app menu
 ./install-launcher.sh --remove   # take it out again
 ```
 
-Clicking it does the same as `./startServer.sh`. The entry points to wherever this folder is; if you move the folder, run the script again. A new window works with Firefox and Chromium-based browsers; with any other default browser the page opens in a tab.
+Clicking it does the same as `./startServer.sh`. The entry points to wherever this folder is; if you move the folder, run the script again.
+
+On Linux the page opens in a new window with Firefox and Chromium-based browsers. On macOS and Windows, and with other browsers, it opens in a tab.
 
 ### Troubleshooting
 
-- **"This page was updated, but the server behind it is still the old version":** run `./startServer.sh` again.
-- **"Open Claude Sessions with ./startServer.sh or the app menu":** the page doesn't have its key (new browser, cleared site data, or `.token` was deleted). Open it once with `./startServer.sh`.
-- **"Port 4567 is used by another program":** start on another port: `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`.
+- **"This page was updated, but the server behind it is still the old version":** run the start script again.
+- **"Open Claude Sessions with the start script":** the page doesn't have its key (new browser, cleared site data, or `.token` was deleted). Open it once with the start script.
+- **"Port 4567 is used by another program":** start on another port (see `CLAUDE_SESSIONS_PORT` above).
 - **A session shows "(can't read this session …)":** its file can't be read, often because it was created with `sudo claude` and belongs to root.
 - **"Claude Sessions didn't start":** the reason is in `server.log`.
 - **Very large sessions** (hundreds of MB) take a moment to open. After that, only what's new is loaded.
@@ -143,9 +149,9 @@ Clicking it does the same as `./startServer.sh`. The entry points to wherever th
 
 The server listens on `127.0.0.1` only, and only you can read your sessions through it:
 
-- **Other users of the computer:** every API request needs a key stored in `.token` in this folder, readable by you only. `startServer.sh` hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage and removes it from the address.
+- **Other users of the computer:** every API request needs a key stored in `.token` in this folder, readable by you only. The start script hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage and removes it from the address.
 - **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
-- **`startServer.sh`** only ever stops its own server: if another program uses the port, it says so and leaves it alone.
+- **The start script** only ever stops its own server (it checks that the server knows this folder's key): if another program uses the port, it says so and leaves it alone.
 
 The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
 
@@ -184,14 +190,16 @@ public/                 everything the browser loads
                         session, details, dialogs, settings, modes, strip, setup, about, main), loaded in that order
   fonts/                the three fonts and their licence, OFL.txt
 docs/screenshots/       the pictures in this README
-startServer.sh          (re)starts the server and opens the page in a new window
-install-launcher.sh     optional: adds or removes the app menu entry
+start.cjs               (re)starts the server and opens the page; works on every system
+startServer.sh          runs start.cjs (Linux, macOS)
+startServer.cmd         runs start.cjs (Windows, double-click)
+install-launcher.sh     optional, Linux: adds or removes the app menu entry
 launcher/               the menu entry's icon
 ```
 
 ### Changing it
 
-- **No build step.** Edit a file, reload the page. If you changed anything in `server.cjs` or `server/`, run `./startServer.sh` again.
+- **No build step.** Edit a file, reload the page. If you changed anything in `server.cjs` or `server/`, run the start script again.
 - **Script order matters.** The scripts in `public/js/` share one scope; code that runs while the page loads may only use what earlier files define.
 - **When you change the API,** raise `UI_VERSION` in `server.cjs` and `public/js/core.js` together. The page then warns when an old server is still running.
 - **Keep it read-only.** The server only accepts `GET` requests.

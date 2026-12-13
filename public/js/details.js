@@ -46,8 +46,8 @@ document.body.classList.toggle('rail-hidden',!railOpen);
 const openSecs=(()=>{try{return JSON.parse(store.get('railSecs2')||'null')}catch{return null}})()||{context:1,tasks:1,changed:1};
 if(!('timeline' in openSecs))openSecs.timeline=1; // new card: starts open
 const showAll=new Set(),FIRST=6;
-function relPath(p){const c=session.cwd;return c&&p.startsWith(c+'/')?p.slice(c.length+1):tilde(p)}
-function fileLabel(p){const r=relPath(p),i=r.lastIndexOf('/');return i<0?`${esc(r)}`:`${esc(r.slice(i+1))}<small>${esc(r.slice(0,i))}</small>`}
+function relPath(p){const c=session.cwd;return c&&under(p,c)?p.slice(c.length+1):tilde(p)}
+function fileLabel(p){const r=relPath(p),i=Math.max(r.lastIndexOf('/'),r.lastIndexOf('\\'));return i<0?`${esc(r)}`:`${esc(r.slice(i+1))}<small>${esc(r.slice(0,i))}</small>`}
 function sec(key,title,count,body){
   return `<details class="fold-card rsec" data-sec="${key}"${openSecs[key]?' open':''}><summary><span class="chev"></span>${title}${count!=null?`<span class="count">${count}</span>`:''}</summary><div class="rbody">${body}</div></details>`}
 function spark(ctx){

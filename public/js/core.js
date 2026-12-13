@@ -10,13 +10,13 @@ async function getJSON(url,ms=0){const r=await fetch(url,{headers:{'X-Key':KEY},
 function staleServer(){
   if(document.getElementById('stale'))return;
   const d=document.createElement('div');d.id='stale';d.setAttribute('role','alert');
-  d.innerHTML='This page was updated, but the server behind it is still the old version, so some parts won\'t work. Restart it by running <code>./startServer.sh</code> again (in this project\'s folder).';
+  d.innerHTML='This page was updated, but the server behind it is still the old version, so some parts won\'t work. Restart it: run the start script again (<code>startServer.sh</code>, or <code>startServer.cmd</code> on Windows).';
   document.body.prepend(d);
 }
 function needKey(){
   if(document.getElementById('stale'))return;
   const d=document.createElement('div');d.id='stale';d.setAttribute('role','alert');
-  d.innerHTML='Open Claude Sessions with <code>./startServer.sh</code> or the app menu. They hand this page a key, so only you can read your sessions, not other users of this computer.';
+  d.innerHTML='Open Claude Sessions with its start script (<code>startServer.sh</code>, or <code>startServer.cmd</code> on Windows) or the app menu. It hands this page a key, so only you can read your sessions, not other users of this computer.';
   document.body.prepend(d);
 }
 const $=id=>document.getElementById(id);
@@ -25,10 +25,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const shq=s=>`'${String(s).replace(/'/g,`'\\''`)}'`; // quote for pasting into a shell
 // Your home folder, from the server, so paths show as ~/… on any system (/home/you, /Users/you, /var/home/you, …)
 const HOME_DIR=document.querySelector('meta[name=home]')?.content||'';
-const tilde=p=>{p=String(p??'');return HOME_DIR&&(p===HOME_DIR||p.startsWith(HOME_DIR+'/'))?'~'+p.slice(HOME_DIR.length):p};
+// Paths can come from Windows (C:\Users\…) as well as Linux and macOS (/home/…): these helpers accept either slash
+const WIN=/^[A-Za-z]:[\\/]/.test(HOME_DIR);
+const pathParts=p=>String(p??'').split(/[\\/]/).filter(Boolean);
+const under=(p,dir)=>p.startsWith(dir+'/')||p.startsWith(dir+'\\'); // p is inside the folder dir
+const tilde=p=>{p=String(p??'');return HOME_DIR&&(p===HOME_DIR||under(p,HOME_DIR))?'~'+p.slice(HOME_DIR.length):p};
 const ID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
-// The key that shows the server this page was opened by you. startServer.sh and the app menu put it in the address once
+// The key that shows the server this page was opened by you. The start script and the app menu put it in the address once
 // (#key=…, never sent to any server); it's kept in this page's own storage and removed from the address right away.
 const KEY=(()=>{const m=/^#key=([0-9a-f]{48})$/.exec(location.hash);if(m){store.set('key',m[1]);history.replaceState(null,'',location.pathname+location.search)}return store.get('key')||''})();
 // A key handed over to a page that is already open (only the #… part changed): reload, so everything starts with it
@@ -66,13 +70,15 @@ const modelName=m=>{const id=String(m||'').replace(/^([a-z]{2}\.)?anthropic\./,'
 // Folders: each gets a stable hue from its path, so a project keeps its colour everywhere
 const hue=p=>{let h=0;for(const c of String(p))h=(h*31+c.charCodeAt(0))%360;return h};
 const folderOf=s=>s.cwd||s.project;
-const baseName=p=>{const t=tilde(p);return t==='~'?'Home':t.split('/').filter(Boolean).pop()||t};
+const baseName=p=>{const t=tilde(p);return t==='~'?'Home':pathParts(t).pop()||t};
 const LIVE_MS=90e3; // a session file written to this recently is probably open in a terminal
 const isLive=s=>Date.now()-s.mtime<LIVE_MS;
 const isWorking=s=>isLive(s)&&(s.state==='working'||s.state==='tool'); // what the green dot means: Claude is busy right now
 function tally(n){const cap=40;return `<span class="tally" aria-hidden="true">${'<i></i>'.repeat(Math.min(n,cap))}${n>cap?`<i class="more">+${n-cap}</i>`:''}</span>`}
 const ICON_TERM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg>';
 const ICON_MEM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7z"/></svg>';
-const resumeCmd=s=>s.cwd?`cd ${shq(s.cwd)} && claude --resume ${s.id}`:`claude --resume ${s.id}`;
+// The command to continue a session in the terminal. Windows terminals (PowerShell) quote with '' and chain with ;
+const psq=s=>`'${String(s).replace(/'/g,"''")}'`;
+const resumeCmd=s=>!s.cwd?`claude --resume ${s.id}`:WIN?`cd ${psq(s.cwd)}; claude --resume ${s.id}`:`cd ${shq(s.cwd)} && claude --resume ${s.id}`;
 const copyBtn=(t,label='Copy')=>`<button class="btn small" data-act="copy" data-copy="${esc(t)}">${label}</button>`;
 

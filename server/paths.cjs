@@ -7,7 +7,7 @@ const HOME = os.homedir(), CLAUDE = path.resolve(process.env.CLAUDE_CONFIG_DIR |
 const CLAUDE_JSON = process.env.CLAUDE_CONFIG_DIR ? path.join(CLAUDE, '.claude.json') : path.join(HOME, '.claude.json');
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // a session id
 
-const expand = p => path.resolve(String(p).replace(/^~(?=$|\/)/, HOME));
+const expand = p => path.resolve(String(p).replace(/^~(?=$|[\\/])/, HOME)); // ~/… and ~\… (Windows)
 const tilde = p => p.startsWith(HOME) ? '~' + p.slice(HOME.length) : p;
 const isDir = p => { try { return fs.statSync(p).isDirectory(); } catch { return false; } };
 

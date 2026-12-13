@@ -29,7 +29,8 @@ function decodeProject(name) {
     }
     return null;
   };
-  const r = walk('/', name) || '';
+  const drive = process.platform === 'win32' && /^([A-Za-z])-(-.*)$/.exec(name); // C:\Users\x is stored as C--Users-x
+  const r = (drive ? walk(drive[1] + ':\\', drive[2]) : walk('/', name)) || '';
   decoded.set(name, r);
   return r;
 }

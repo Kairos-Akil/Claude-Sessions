@@ -36,6 +36,9 @@ const CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inl
 const SAFE = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'Cross-Origin-Resource-Policy': 'same-origin', 'Cross-Origin-Opener-Policy': 'same-origin' };
 
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => process.exit(0));
+// start.cjs stops the server it finds in .pid-<port> before starting a new one; removed again when this server stops
+const PID_FILE = path.join(__dirname, `.pid-${PORT}`);
+process.on('exit', () => { try { if (fs.readFileSync(PID_FILE, 'utf8') === String(process.pid)) fs.unlinkSync(PID_FILE); } catch {} });
 process.on('uncaughtException', e => console.error('Unexpected error:', e));
 process.on('unhandledRejection', e => console.error('Unexpected error:', e));
 
@@ -71,7 +74,7 @@ async function handle(req, res) {
   }
   if (/^\/(css|js|fonts)\//.test(u.pathname)) return serveStatic(u.pathname, res);
   if (!u.pathname.startsWith('/api/')) throw new HttpError(404, 'Not found');
-  if (!isKey(req.headers['x-key'])) throw new HttpError(401, 'This page needs its key. Open it with ./startServer.sh or the app menu.');
+  if (!isKey(req.headers['x-key'])) throw new HttpError(401, 'This page needs its key. Open it with the start script or the app menu.');
   const session = () => { const s = find(u.searchParams.get('id')); if (!s) throw new HttpError(404, 'Session not found'); return s; };
 
   switch (u.pathname) {
@@ -133,7 +136,10 @@ http.createServer(async (req, res) => {
   }
 }).on('error', e => {
   if (e.code !== 'EADDRINUSE') throw e;
-  console.error(`Port ${PORT} is already in use. ./startServer.sh stops an older Claude Sessions server by itself;\n` +
-    `if another program uses the port, start this one on another: CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`);
+  console.error(`Port ${PORT} is already in use. The start script (startServer.sh, startServer.cmd or node start.cjs) stops an\n` +
+    `older Claude Sessions server by itself; if another program uses the port, start on another: CLAUDE_SESSIONS_PORT=4568`);
   process.exit(1);
-}).listen(PORT, '127.0.0.1', () => console.log(`Claude Sessions on http://localhost:${PORT}${DEBUG ? ' (debug log on)' : ''}`));
+}).listen(PORT, '127.0.0.1', () => {
+  fs.writeFileSync(PID_FILE, String(process.pid), { mode: 0o600 });
+  console.log(`Claude Sessions on http://localhost:${PORT}${DEBUG ? ' (debug log on)' : ''}`);
+});

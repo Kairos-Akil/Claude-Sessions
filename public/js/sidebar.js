@@ -47,7 +47,7 @@ function folderList(){
     f.sessions.push(s);f.msgs+=s.prompts;f.mtime=Math.max(f.mtime,s.mtime);f.live||=isWorking(s);if(s.hasMemory){f.hasMemory=true;f.memory=s.memory}m.set(p,f)}
   const list=[...m.values()],seen={};for(const f of list)seen[baseName(f.path)]=(seen[baseName(f.path)]||0)+1;
   // Two folders with the same name show their parent too, so you can tell them apart
-  for(const f of list){const b=baseName(f.path);f.label=esc(b);if(seen[b]>1){const parts=tilde(f.path).split('/');f.label=`<small>${esc(parts.at(-2)||'')}/</small>${esc(b)}`}}
+  for(const f of list){const b=baseName(f.path);f.label=esc(b);if(seen[b]>1){const parts=pathParts(tilde(f.path));f.label=`<small>${esc(parts.at(-2)||'')}/</small>${esc(b)}`}}
   return list;
 }
 const memBtn=f=>f.hasMemory?`<button class="fmem" data-act="memory" data-path="${esc(f.memory)}" title="Claude's memory for ${esc(baseName(f.path))}" aria-label="Open Claude's memory for ${esc(baseName(f.path))}">${ICON_MEM}</button>`:'';

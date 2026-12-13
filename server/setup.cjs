@@ -16,7 +16,8 @@ const IN_CLAUDE = /^(settings\.json|CLAUDE\.md|skills\/[^/]+\/SKILL\.md|(agents|
 const IN_PROJECT = /(\/CLAUDE(\.local)?\.md|\/\.claude\/CLAUDE\.md|\/\.claude\/settings(\.local)?\.json|\/\.claude\/(skills\/[^/]+\/SKILL\.md|(agents|commands)\/[^/]+\.md))$/;
 const inside = (dir, p) => { const r = path.relative(dir, p); return r && !r.startsWith('..') && !path.isAbsolute(r) ? r.split(path.sep).join('/') : null; };
 const isMemory = p => /^[^/]+\/memory\/[^/]+\.md$/.test(inside(PROJ, p) || '');
-const allowed = p => isMemory(p) || IN_CLAUDE.test(inside(CLAUDE, p) || '') || IN_PROJECT.test(p);
+const slashes = p => p.split(path.sep).join('/'); // the patterns use /; Windows paths use \
+const allowed = p => isMemory(p) || IN_CLAUDE.test(inside(CLAUDE, p) || '') || IN_PROJECT.test(slashes(p));
 function readable(f) {
   if (!allowed(f)) return false;
   let real; try { real = fs.realpathSync(f); } catch { return true; } // a file that doesn't exist yet is shown as "not created"

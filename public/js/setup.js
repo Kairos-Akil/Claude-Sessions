@@ -145,7 +145,7 @@ async function openSetup(select){
   const all=Object.values(P).flat(),file=all.find(f=>f.path===select&&f.exists);
   if(select?.startsWith('kind:'))showSection(select.slice(5));
   else if(file)openPFile(file.path);
-  else if(select&&all.some(f=>f.path.startsWith(select+'/')))showSection('memory',select); // a memory folder
+  else if(select&&all.some(f=>under(f.path,select)))showSection('memory',select); // a memory folder
   else showSection('overview');
 }
 function markSection(k){psec=k;document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.sec===k)));const p=$('setup');p.className=p.className.replace(/\s*\bk-\S+/g,'')+' k-'+k}
@@ -189,7 +189,7 @@ async function showSection(k,openFolder){
   if(openFolder)v.querySelector('.pgroup[open]')?.scrollIntoView({block:'nearest'}); // came from one folder's memory button
 }
 // The folder heading a memory directory is listed under
-const folderOfMemory=(dir,list)=>{const i=list.find(f=>f.path.startsWith(dir+'/'));return i?.sub||''};
+const folderOfMemory=(dir,list)=>{const i=list.find(f=>under(f.path,dir));return i?.sub||''};
 // One file: a way back (or tabs, for settings and instructions), its name and path, then the content
 async function openPFile(p){
   const f=Object.values(P).flat().find(x=>x.path===p);if(!f)return;

@@ -1,0 +1,3 @@
+# Windows needs its own line endings in .cmd files
+*.cmd text eol=crlf
+*.sh text eol=lf

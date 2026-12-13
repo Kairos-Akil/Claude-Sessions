@@ -10,7 +10,7 @@ function showChanges(p){
       const body=b.name==='Write'?diff('',i.content):b.name==='MultiEdit'?(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>'):b.name==='Edit'?diff(i.old_string,i.new_string):esc(JSON.stringify(i,null,2));
       items.push(`<div class="change"><h3>${b.name==='Write'?'Wrote the whole file':b.name}<span>${ts?esc(when(ts)):''}</span><button class="btn small" data-act="jump" data-id="${esc(b.id)}" style="margin-left:auto">Show in conversation</button></h3><pre class="code">${body}</pre></div>`)}}
   chg={path:p,edits:items.join('')||'<p class="note">No changes found.</p>',ba:null};
-  openModal(relPath(p).split('/').pop(),`${esc(tilde(p))} · ${plural(items.length,'change')} ${copyBtn(p,'Copy path')}`,
+  openModal(pathParts(relPath(p)).pop()||p,`${esc(tilde(p))} · ${plural(items.length,'change')} ${copyBtn(p,'Copy path')}`,
     `<div class="seg" role="group" aria-label="How to show the changes">${[['edits','Each edit'],['diff','Before → now'],['orig','Original']].map(([k,l])=>`<button data-chgview="${k}" aria-pressed="${k==='edits'}">${l}</button>`).join('')}</div><div id="chgBody">${chg.edits}</div>`);
 }
 async function chgView(v){

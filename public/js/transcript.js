@@ -46,7 +46,7 @@ const sysLine=(label,text)=>el('details','sysline',`<summary><span class="chev">
 function sysLabel(t){let m;
   if(m=/<task-notification>[\s\S]*?<summary>([\s\S]*?)<\/summary>/.exec(t))return firstLine(m[1]);
   if(m=/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(t))return 'Output of your command: '+(firstLine(m[1])||'(nothing)');
-  if(m=/^\s*Base directory for this skill: (\S+)/.exec(t))return 'Skill loaded: '+m[1].split('/').filter(Boolean).pop();
+  if(m=/^\s*Base directory for this skill: (\S+)/.exec(t))return 'Skill loaded: '+pathParts(m[1]).pop();
   if(/^\s*<system-reminder>/.test(t))return 'Reminder: '+firstLine(t);
   if(m=/^\s*\[Image: ([^\]]*)\]/.exec(t))return 'Image note: '+m[1];
   return firstLine(t)||'(empty)'}
