@@ -38,12 +38,13 @@ function act(t,e){
 document.addEventListener('click',e=>{
   const t=e.target.closest('[data-act]');if(t){act(t,e);return}
   const m=e.target.closest('[data-mode]');if(m)setMode(m.dataset.mode);
+  const sz=e.target.closest('[data-set-size]');if(sz){setSize(sz.dataset.setSize);sz.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===sz)))}
   const th=e.target.closest('[data-set-theme]');if(th){store.set('theme',th.dataset.setTheme);applyTheme();th.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===th)))}
   const pd=e.target.closest('[data-period]');if(pd){usagePeriod=pd.dataset.period;store.set('usagePeriod',usagePeriod);renderUsage()}
   const cv=e.target.closest('[data-chgview]');if(cv)chgView(cv.dataset.chgview);
   if(e.target.tagName==='DIALOG')e.target.close(); // clicking the dimmed backdrop closes a dialog
 });
-document.addEventListener('change',e=>{if(e.target.name==='size')setSize(e.target.value);else if(e.target.name==='pref')setPref(e.target)});
+document.addEventListener('change',e=>{if(e.target.name==='pref')setPref(e.target)});
 // Hover tips on the Usage charts (each bar and row carries its numbers in data-tip)
 document.addEventListener('pointerover',e=>{const t=e.target.closest?.('#usage [data-tip],#rail [data-tip]');if(!t)return;const tip=$('tip');
   tip.textContent=t.dataset.tip;tip.classList.remove('hidden');const r=t.getBoundingClientRect(),w=tip.offsetWidth;

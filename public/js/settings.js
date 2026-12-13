@@ -8,7 +8,7 @@ function showSettings(){
   openModal('Settings','For this page only. Claude Code\'s own settings are under Claude setup.',`<div class="prefs">
     <section class="pref"><h3>Appearance</h3>
       <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
-      <div class="prow"><span>Text size</span><fieldset class="tsize"><legend class="sr">Text size</legend>${Object.keys(SIZES).map((k,i)=>`<label title="${k[0].toUpperCase()+k.slice(1)} text" style="font-size:${.75+i*.15}rem"><input type="radio" name="size" value="${k}"${k===size?' checked':''}><span aria-hidden="true">A</span><span class="sr">${k} text</span></label>`).join('')}</fieldset></div></section>
+      <div class="prow"><span>Text size</span><div class="seg" role="group" aria-label="Text size">${Object.keys(SIZES).map(k=>`<button data-set-size="${k}" aria-pressed="${k===size}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div></section>
     <section class="pref"><h3>Sessions</h3>
       <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label></section>
     <section class="pref"><h3>Reading</h3>

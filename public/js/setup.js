@@ -201,7 +201,7 @@ function drawPFile(){
   const{f,content,missing}=pcurFile,k=f.kind,p=f.path,isJson=p.endsWith('.json');
   const tabbed=k==='settings'||k==='instructions',tabs=files(k);
   const top=tabbed?sectionHead(k)+(tabs.length>1?`<div class="seg ptabs" role="group" aria-label="Which file">${tabs.map(t=>`<button data-act="pfile" data-path="${esc(t.path)}" aria-pressed="${t.path===p}">${esc(t.label)}</button>`).join('')}</div>`:'')
-    :`<header class="vtop"><button class="pback" data-act="psec" data-sec="${k}">← ${esc(SEC[k].title)}</button><h3>${esc(f.label==='MEMORY.md'?'Index (MEMORY.md)':itemTitle(f))}</h3>${f.desc?`<p>${esc(f.desc)}</p>`:''}</header>`;
+    :`<header class="vtop"><button class="link pback" data-act="psec" data-sec="${k}">← ${esc(SEC[k].title)}</button><h3>${esc(f.label==='MEMORY.md'?'Index (MEMORY.md)':itemTitle(f))}</h3>${f.desc?`<p>${esc(f.desc)}</p>`:''}</header>`;
   const pathLine=`<div class="ppath"><code title="${esc(p)}">${esc(tilde(p))}</code>${copyBtn(p,'Copy path')}${isJson&&content?.trim()?`<button class="btn small" data-act="raw">${praw?'Show explained':'Show raw file'}</button>`:''}</div>`;
   let body;
   if(content==null&&!missing)body='<p class="note">Loading…</p>';
@@ -236,11 +236,11 @@ function fmtVal(k,v){
   if(v==null)return '<span class="muted">empty</span>';
   if(typeof v!=='object')return `<code class="chip">${esc(v)}</code>`;
   if(Array.isArray(v))return v.length?v.map(x=>`<code class="chip">${esc(typeof x==='string'?x:JSON.stringify(x))}</code>`).join(''):'<span class="muted">none</span>';
-  if(k==='env')return Object.keys(v).map(n=>`<div><code>${esc(n)}</code> = <span class="secret" data-v="${esc(v[n])}">••••</span><button class="reveal" data-act="reveal">show</button></div>`).join(''); // values may be secrets
+  if(k==='env')return Object.keys(v).map(n=>`<div><code>${esc(n)}</code> = <span class="secret" data-v="${esc(v[n])}">••••</span><button class="link reveal" data-act="reveal">show</button></div>`).join(''); // values may be secrets
   // Plugins as one compact list: switched-on ones first; the marketplace they come from is in the tooltip
   if(k==='enabledPlugins')return Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([n,on])=>`<span class="chip ${on?'on':'off'}" title="${esc(n)} · ${on?'on':'off'}">${on?'':'off: '}${esc(n.split('@')[0])}</span>`).join('');
-  if(k==='hooks')return Object.entries(v).map(([ev,list])=>`<div><code class="chip">${esc(ev)}</code> ${plural(Array.isArray(list)?list.reduce((a,x)=>a+(x?.hooks?.length||1),0):1,'command')}</div>`).join('')+`<details><summary class="muted" style="font-size:.75rem">Show commands</summary><pre style="font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre></details>`;
+  if(k==='hooks')return Object.entries(v).map(([ev,list])=>`<div><code class="chip">${esc(ev)}</code> ${plural(Array.isArray(list)?list.reduce((a,x)=>a+(x?.hooks?.length||1),0):1,'command')}</div>`).join('')+`<details><summary class="muted" style="font-size:var(--fs-xs)">Show commands</summary><pre style="font-size:var(--fs-2xs);white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre></details>`;
   if(k==='modelSettings')return Object.entries(v).map(([m,o])=>`<div>${esc(modelName(m)||m)}: ${Object.entries(o||{}).map(([a,b])=>`<code class="chip">${esc(a)} ${esc(b)}</code>`).join('')}</div>`).join('');
-  return `<pre style="margin:0;font-size:.72rem;white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre>`;
+  return `<pre style="margin:0;font-size:var(--fs-2xs);white-space:pre-wrap">${esc(JSON.stringify(v,null,2))}</pre>`;
 }
 

@@ -4,29 +4,29 @@
 .rhead{max-width:var(--col);margin:0 auto;padding:1.4rem 2rem .5rem}
 .rtopline{display:flex;align-items:center;gap:.6rem;min-width:0}
 .back{display:none}
-.crumb{font-size:.8rem;color:var(--muted);display:flex;gap:.45rem;align-items:center;min-width:0}
+.crumb{font-size:var(--fs-sm);color:var(--muted);display:flex;gap:.45rem;align-items:center;min-width:0}
 .crumb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #rtitle{font:500 1.6rem/1.25 var(--serif);margin:.4rem 0 .35rem;letter-spacing:-.01em;text-wrap:balance}
-.meta{display:flex;flex-wrap:wrap;align-items:center;row-gap:.2rem;font-size:.8125rem;color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;row-gap:.2rem;font-size:var(--fs-sm);color:var(--muted)}
 .meta>span+span::before{content:'·';margin:0 .5rem;color:var(--rule-2)}
 .meta b{color:var(--ink-2);font-weight:600}
 .ractions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.9rem 0 .2rem}
 /* View modes, like Claude Code desktop: Summary (just the results), Normal, Verbose (everything) */
 .seg{display:inline-flex;background:var(--sunk);border:1px solid var(--rule-2);border-radius:.55rem;padding:2px;gap:2px}
-.seg button{border:0;background:none;font:500 .8125rem var(--sans);padding:0 .7rem;min-height:1.85rem;border-radius:.4rem;color:var(--muted);cursor:pointer}
+.seg button{border:0;background:none;font:500 var(--fs-sm) var(--sans);padding:0 .7rem;min-height:1.85rem;border-radius:.4rem;color:var(--muted);cursor:pointer}
 .seg button:hover{color:var(--ink)}
-.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .1)}
+.seg button[aria-pressed=true]{background:var(--raise);color:var(--ink);box-shadow:var(--shadow-sm)}
 .stripbar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--rule);padding:0 2rem}
 .strip-wrap{max-width:calc(var(--col) - 4rem);margin:0 auto;display:flex;align-items:center;gap:.75rem;padding:.3rem 0}
-.strip-label{font:600 .75rem var(--sans);color:var(--muted);white-space:nowrap}
+.strip-label{font:600 var(--fs-xs) var(--sans);color:var(--muted);white-space:nowrap}
 /* one row always: with many messages the ticks get narrower instead of wrapping */
 #strip{flex:1;display:flex;min-width:0}
 .tick{flex:0 1 .9rem;min-width:2px;height:1.75rem;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center;border-radius:.2rem}
 .tick::before{content:'';width:2px;height:.75rem;border-radius:1px;background:var(--ink);opacity:.25;transition:height .12s,opacity .12s}
 .tick:hover::before,.tick:focus-visible::before{opacity:.8;height:1.1rem}
 .tick.on::before{opacity:1;height:1.2rem;width:3px;background:var(--clay)}
-#stripPos{font-size:.78rem;color:var(--muted);white-space:nowrap;min-width:4.5ch;text-align:right}
-#tip{position:fixed;z-index:30;max-width:22rem;background:var(--ink);color:var(--bg);font-size:.8125rem;line-height:1.4;padding:.45rem .65rem;border-radius:.45rem;pointer-events:none;box-shadow:var(--shadow)}
+#stripPos{font-size:var(--fs-xs);color:var(--muted);white-space:nowrap;min-width:4.5ch;text-align:right}
+#tip{position:fixed;z-index:30;max-width:22rem;background:var(--ink);color:var(--bg);font-size:var(--fs-sm);line-height:1.4;padding:.45rem .65rem;border-radius:var(--r-sm);pointer-events:none;box-shadow:var(--shadow)}
 #tip b{margin-right:.35rem;opacity:.65}
 #jump{position:absolute;right:1.4rem;bottom:1.2rem;box-shadow:var(--shadow);z-index:4}
 
@@ -34,21 +34,21 @@
    much more before the next of your messages (proximity) */
 .col{max-width:var(--col);margin:0 auto;padding:1.5rem 2rem 6rem;display:flex;flex-direction:column;gap:.75rem}
 /* Your messages: a warm bubble on the right, like claude.ai */
-.you{align-self:flex-end;max-width:88%;background:var(--you-bg);border-radius:1rem;padding:.65rem 1rem .75rem;margin-top:2.25rem;scroll-margin-top:3.5rem;font-size:.9375rem;line-height:1.6}
+.you{align-self:flex-end;max-width:88%;background:var(--you-bg);border-radius:var(--r-lg);padding:.65rem 1rem .75rem;margin-top:2.25rem;scroll-margin-top:3.5rem;font-size:var(--fs-base);line-height:1.6}
 .col>.you:first-child{margin-top:0}
-.you time{display:block;font-size:.72rem;color:var(--muted);margin-bottom:.15rem}
+.you time{display:block;font-size:var(--fs-2xs);color:var(--muted);margin-bottom:.15rem}
 .you-b{white-space:pre-wrap;word-break:break-word}
-.you pre.paste{font:.78rem/1.55 var(--mono);background:var(--raise);border-radius:.45rem;padding:.5rem .65rem;margin:.5rem 0 0;white-space:pre-wrap;max-height:15rem;overflow:auto}
-.att{display:block;font-size:.8rem;color:var(--muted);margin-top:.35rem}
+.you pre.paste{font:var(--fs-xs)/1.55 var(--mono);background:var(--raise);border-radius:var(--r-sm);padding:.5rem .65rem;margin:.5rem 0 0;white-space:pre-wrap;max-height:15rem;overflow:auto}
+.att{display:block;font-size:var(--fs-sm);color:var(--muted);margin-top:.35rem}
 /* Claude's words in the serif */
 .reply{font:1.0625rem/1.7 var(--serif);color:var(--ink)}
-.cmd{font-size:.84rem;color:var(--muted)}
+.cmd{font-size:var(--fs-md);color:var(--muted)}
 .cmd code{color:var(--clay-ink);font-weight:600}
 .flash{animation:flash 1.6s ease-out}
 @keyframes flash{0%,30%{box-shadow:0 0 0 3px var(--clay)}100%{box-shadow:0 0 0 3px transparent}}
 
 /* Tool calls: a run of them folds into one line ("Used 6 tools"); each tool opens to show input and output */
-.work{font-size:.84rem;line-height:1.5;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise)}
+.work{font-size:var(--fs-md);line-height:1.5;border:1px solid var(--rule);border-radius:var(--r);background:var(--raise)}
 .work>summary{display:flex;gap:.55rem;align-items:baseline;padding:.55rem .85rem;border-radius:var(--r);min-width:0}
 .work>summary:hover{background:var(--hover)}
 .w-main{color:var(--ink-2);font-weight:600;white-space:nowrap}
@@ -60,18 +60,18 @@
 .step>summary:hover{background:var(--hover)}
 .mark{flex:none;width:.8rem;text-align:center;font-weight:700}
 .mark.ok{color:var(--ok)}.mark.bad{color:var(--err)}.mark.wait{color:var(--muted)}
-.step summary b{font:600 .78rem var(--mono);color:var(--ink);white-space:nowrap}
+.step summary b{font:600 var(--fs-xs) var(--mono);color:var(--ink);white-space:nowrap}
 .hint{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sbody{padding:.25rem .85rem .75rem 2.2rem}
-.sbody pre,.mbody pre.code{margin:0;font:.75rem/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:22rem;overflow:auto;background:var(--sunk);border:1px solid var(--rule);border-radius:.45rem;padding:.55rem .7rem}
+.sbody pre,.mbody pre.code{margin:0;font:var(--fs-xs)/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:22rem;overflow:auto;background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r-sm);padding:.55rem .7rem}
 .sbody .btn{margin-top:.5rem}
-.olab{font-size:.75rem;color:var(--muted);margin:.6rem 0 .25rem}
+.olab{font-size:var(--fs-xs);color:var(--muted);margin:.6rem 0 .25rem}
 .out.bad pre{border-color:color-mix(in srgb,var(--err) 55%,var(--rule))}
 .out.bad .olab{color:var(--err)}
 pre .add,pre .del,pre .same{display:block;min-height:1.6em;padding-left:1.4em;text-indent:-1.4em}
 pre .same::before{content:'  '}
 /* folded unchanged lines in the before → now view */
-.fold>summary{display:block;margin:.2rem 0;padding:.1rem .5rem;border-radius:.3rem;background:var(--hover);color:var(--muted);font-family:var(--sans);font-size:.75rem}
+.fold>summary{display:block;margin:.2rem 0;padding:.1rem .5rem;border-radius:var(--r-xs);background:var(--hover);color:var(--muted);font-family:var(--sans);font-size:var(--fs-xs)}
 .fold>summary:hover{color:var(--ink)}
 .plus{color:var(--ok)}.minus{color:var(--err)}
 #chgBody{display:flex;flex-direction:column;gap:.9rem}
@@ -80,12 +80,12 @@ pre .del{background:color-mix(in srgb,var(--err) 12%,transparent)}
 pre .add::before{content:'+ ';color:var(--ok)}
 pre .del::before{content:'− ';color:var(--err)}
 pre hr{border:0;border-top:1px dashed var(--rule-2);margin:.4rem 0}
-.todo{display:block;font-family:var(--sans);font-size:.84rem}
+.todo{display:block;font-family:var(--sans);font-size:var(--fs-md)}
 .todo.completed{color:var(--muted);text-decoration:line-through}
 .todo.in_progress{font-weight:650}
 /* Questions Claude asked you, and plans it proposed: always visible */
-.card{border:1px solid var(--rule);border-left:3px solid var(--clay);border-radius:var(--r);background:var(--raise);padding:.75rem 1rem;font-size:.875rem}
-.card-h{font-weight:600;font-size:.78rem;color:var(--clay-ink);margin-bottom:.35rem}
+.card{border:1px solid var(--rule);border-left:3px solid var(--clay);border-radius:var(--r);background:var(--raise);padding:.75rem 1rem;font-size:var(--fs-md)}
+.card-h{font-weight:600;font-size:var(--fs-xs);color:var(--clay-ink);margin-bottom:.35rem}
 .card ul{margin:.25rem 0 .5rem;padding-left:1.2rem;color:var(--ink-2)}
 .card li span{color:var(--muted)}
 .card .ans{border-top:1px solid var(--rule);padding-top:.5rem;margin-top:.4rem;white-space:pre-wrap;color:var(--ink)}
@@ -98,20 +98,20 @@ body.mode-full .think,body.mode-full .sysmsg,body.mode-full .ctxi{display:block}
 /* Answers only: hide Claude's work and its in-between messages; keep its final answer to each of your messages
    (and, while a session is still going, its latest message) */
 body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .reply:not(.final):not(.latest){display:none}
-.modehint{flex-basis:100%;font-size:.78rem;color:var(--muted);margin:-.1rem 0 0}
-.think{border-left:2px solid var(--ctx);padding:0 0 0 .9rem;color:var(--muted);font:italic .9375rem/1.65 var(--serif)}
+.modehint{flex-basis:100%;font-size:var(--fs-xs);color:var(--muted);margin:-.1rem 0 0}
+.think{border-left:2px solid var(--ctx);padding:0 0 0 .9rem;color:var(--muted);font:italic var(--fs-base)/1.65 var(--serif)}
 .steps .think{margin:.35rem .85rem .35rem 2.2rem}
-.label{display:block;font:600 .72rem var(--sans);font-style:normal;color:var(--ctx);margin-bottom:.1rem}
-.sysmsg{font:.75rem/1.6 var(--mono);color:var(--muted);border-left:2px solid var(--ctx);padding:0 0 0 .9rem;white-space:pre-wrap;word-break:break-word;max-height:18rem;overflow:auto}
+.label{display:block;font:600 var(--fs-2xs) var(--sans);font-style:normal;color:var(--ctx);margin-bottom:.1rem}
+.sysmsg{font:var(--fs-xs)/1.6 var(--mono);color:var(--muted);border-left:2px solid var(--ctx);padding:0 0 0 .9rem;white-space:pre-wrap;word-break:break-word;max-height:18rem;overflow:auto}
 .sysmsg .label{font-family:var(--sans)}
-.ctxi{font-size:.8rem;border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r)}
+.ctxi{font-size:var(--fs-sm);border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r)}
 .ctxi>summary{display:flex;gap:.55rem;align-items:baseline;padding:.45rem .85rem;color:var(--muted)}
 .ctxi>summary b{color:var(--ctx);font-weight:600}
-.ctxi pre{margin:0;padding:0 .85rem .7rem;font:.75rem/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:20rem;overflow:auto}
-.turn{display:flex;align-items:center;gap:.9rem;font-size:.75rem;color:var(--muted);margin:.3rem 0}
+.ctxi pre{margin:0;padding:0 .85rem .7rem;font:var(--fs-xs)/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:20rem;overflow:auto}
+.turn{display:flex;align-items:center;gap:.9rem;font-size:var(--fs-xs);color:var(--muted);margin:.3rem 0}
 .turn::before,.turn::after{content:'';flex:1;border-top:1px solid var(--rule)}
 .turn b{color:var(--ink-2);font-weight:600}
-.note{font-size:.8rem;color:var(--muted)}
+.note{font-size:var(--fs-sm);color:var(--muted)}
 .note.err{color:var(--err)}
 
 /* Markdown */
@@ -126,19 +126,19 @@ body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .reply:not(.fin
 .md blockquote{margin:0 0 .8em;padding:.05em 1em;border-left:3px solid var(--rule-2);color:var(--ink-2)}
 .md hr{border:0;border-top:1px solid var(--rule);margin:1.3em 0}
 .md a{color:var(--clay-ink);text-underline-offset:3px}
-.md :not(pre)>code{font-size:.82em;background:var(--sunk);border:1px solid var(--rule);border-radius:.3rem;padding:.05em .35em;word-break:break-word}
-.md table{border-collapse:collapse;margin:0 0 .8em;font:.84rem/1.5 var(--sans);display:block;overflow-x:auto;max-width:100%}
+.md :not(pre)>code{font-size:.82em;background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r-xs);padding:.05em .35em;word-break:break-word}
+.md table{border-collapse:collapse;margin:0 0 .8em;font:var(--fs-md)/1.5 var(--sans);display:block;overflow-x:auto;max-width:100%}
 .md th,.md td{border:1px solid var(--rule);padding:.35em .7em;text-align:left;vertical-align:top}
 .md th{background:var(--sunk);font-weight:600}
 .codeblock{margin:0 0 .8em;background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r);overflow:hidden}
-.codeblock .ch{display:flex;justify-content:space-between;align-items:center;padding:.25rem .35rem .25rem .85rem;border-bottom:1px solid var(--rule);font:.72rem var(--sans);color:var(--muted)}
+.codeblock .ch{display:flex;justify-content:space-between;align-items:center;padding:.25rem .35rem .25rem .85rem;border-bottom:1px solid var(--rule);font:var(--fs-2xs) var(--sans);color:var(--muted)}
 .codeblock pre{margin:0;padding:.7rem .85rem;overflow-x:auto}
-.codeblock code{font:.78rem/1.65 var(--mono);white-space:pre}
+.codeblock code{font:var(--fs-xs)/1.65 var(--mono);white-space:pre}
 
 
 /* Images Claude looked at (e.g. screenshots it took) and images you pasted, shown as pictures. Click one to see it big. */
 .shots{display:flex;flex-wrap:wrap;gap:.4rem}
-.shot{padding:0;border:1px solid var(--rule);border-radius:.5rem;background:var(--sunk);cursor:zoom-in;overflow:hidden;line-height:0}
+.shot{padding:0;border:1px solid var(--rule);border-radius:var(--r-sm);background:var(--sunk);cursor:zoom-in;overflow:hidden;line-height:0}
 .shot:hover{border-color:var(--muted)}
 /* fixed size, so pictures that load later never push the page around (and jumps land exactly) */
 .shot img{display:block;height:7.5rem;width:10rem;object-fit:cover}
@@ -146,5 +146,5 @@ body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .reply:not(.fin
 body.mode-answers .work-shots{display:none}
 .rshots{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem;padding:0 .45rem}
 .rshots .shot img{height:4.2rem;width:100%;max-width:none}
-.bigimg{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:.5rem;border:1px solid var(--rule);background:var(--sunk)}
+.bigimg{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:var(--r-sm);border:1px solid var(--rule);background:var(--sunk)}
 

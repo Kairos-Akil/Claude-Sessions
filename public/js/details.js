@@ -82,7 +82,7 @@ function timelineHtml(turns){
 function renderRail(){
   const A=RA=analyze(lines),now=A.ctx.at(-1)?.t||0,peak=Math.max(0,...A.ctx.map(c=>c.t));
   const rows=(list,fn,key)=>{if(!list.length)return '';const cut=!showAll.has(key)&&list.length>FIRST+2;
-    return `<ul class="rlist">${(cut?list.slice(0,FIRST):list).map(fn).join('')}</ul>${cut?`<button class="more" data-act="show-all" data-sec="${key}">Show all ${list.length}</button>`:''}`};
+    return `<ul class="rlist">${(cut?list.slice(0,FIRST):list).map(fn).join('')}</ul>${cut?`<button class="link showall" data-act="show-all" data-sec="${key}">Show all ${list.length}</button>`:''}`};
   const changed=[...A.changed].sort((a,b)=>a[0].localeCompare(b[0])),read=[...A.read];
   let html=`<div class="rail-head"><h2>Session details</h2><button class="iconbtn" data-act="rail" aria-label="Close details"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>`;
   html+=sec('timeline','Timeline',null,`<div class="ctxbox">${timelineHtml(mainR?.hist.turns||[])}</div>`);
@@ -90,7 +90,7 @@ function renderRail(){
     <p class="ctxnote">How much text Claude is holding: your messages, its replies, every file it read. It grows each turn; compacting shrinks it.</p>
     <dl class="kv" style="padding:0;margin-top:.5rem"><dt>Peak</dt><dd>${tok(peak)} tokens</dd><dt>Claude wrote</dt><dd>${tok(A.out)} tokens in ${plural(A.replies,'reply')}</dd>${A.compact?`<dt>Compacted</dt><dd>${A.compact}×</dd>`:''}<dt>Model</dt><dd>${esc(modelName(session.model)||'unknown')}</dd></dl></div>`);
   if(A.images.length){const list=showAll.has('images')?A.images:A.images.slice(0,9);
-    html+=sec('images','Images',A.images.length,`<div class="rshots">${list.map(x=>shotItems([x.src],x.cap,x.id)).join('')}</div>${list.length<A.images.length?`<button class="more" data-act="show-all" data-sec="images">Show all ${A.images.length}</button>`:''}`)}
+    html+=sec('images','Images',A.images.length,`<div class="rshots">${list.map(x=>shotItems([x.src],x.cap,x.id)).join('')}</div>${list.length<A.images.length?`<button class="link showall" data-act="show-all" data-sec="images">Show all ${A.images.length}</button>`:''}`)}
   if(A.todos)html+=sec('tasks','Tasks',`${A.todos.filter(t=>t?.status==='completed').length}/${A.todos.length}`,`<div style="padding:0 .45rem">${todoHtml(A.todos)}</div>`);
   html+=sec('changed','Files changed',A.changed.size,rows(changed,([p,e])=>`<li><button class="rrow" data-act="changes" data-path="${esc(p)}" title="${esc(p)} · see every change"><span class="p">${fileLabel(p)}</span><span class="n">${e.wrote&&!e.del?'new · ':''}<span class="plus">+${e.add}</span> <span class="minus">−${e.del}</span></span></button></li>`,'changed')||'<p class="rempty">No files changed.</p>');
   html+=sec('read','Files read',A.read.size,rows(read,([p,e])=>`<li><button class="rrow" data-act="jump" data-id="${esc(e.id)}" title="${esc(e.search?`Searched for ${e.pattern}${e.path?' in '+e.path:''}`:p)} · jump to it"><span class="p">${e.search?`⌕ <code>${esc(e.pattern)}</code>`:fileLabel(p)}</span>${e.n>1?`<span class="n">×${e.n}</span>`:''}</button></li>`,'read')||'<p class="rempty">Nothing read.</p>');
