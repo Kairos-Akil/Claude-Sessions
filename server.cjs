@@ -83,6 +83,7 @@ function summarize(file, mtime) {
     let j; try { j = JSON.parse(l); } catch { continue; }
     if (!j || typeof j !== 'object') continue;
     if (typeof j.cwd === 'string') info.cwd ||= j.cwd;
+    if (typeof j.entrypoint === 'string') info.entry ||= j.entrypoint;
     if (!info.started && j.timestamp) info.started = j.timestamp;
     if (j.type === 'ai-title') info.title = String(j.aiTitle || '');
     if (j.type === 'custom-title') info.custom = String(j.customTitle || '');
@@ -105,6 +106,8 @@ function summarize(file, mtime) {
   }
   info.title = info.custom || info.title || info.firstPrompt.slice(0, 80) || '(empty session)';
   info.state = stateOf(last);
+  // Started by a program (Agent SDK, e.g. a plugin's background review) instead of by you in the terminal ("cli")
+  info.auto = /^sdk/.test(info.entry || '');
   cache.set(file, { mtime, info, usage });
   return info;
 }
@@ -213,7 +216,7 @@ const mdFiles = (dir, pattern) => { try { return fs.readdirSync(dir).filter(f =>
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in index.html.
-const UI_VERSION = '5';
+const UI_VERSION = '6';
 const send = (res, code, body, type = 'application/json') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store', 'X-UI-Version': UI_VERSION });
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
@@ -248,8 +251,11 @@ async function handle(req, res) {
       const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: {} };
       for (const [d, v] of Object.entries(us.days)) {
         const t = days[d] ??= { prompts: 0, out: 0, read: 0, replies: 0, sessions: 0, h: Array(24).fill(0), m: {} };
-        v.h.forEach((n, i) => t.h[i] += n); for (const [m, n] of Object.entries(v.m)) t.m[m] = (t.m[m] || 0) + n; t.prompts += v.prompts; t.out += v.out; t.read += v.read; t.replies += v.replies; t.sessions++;
-        const pd = p.days[d] ??= { prompts: 0, out: 0, sessions: 0 }; pd.prompts += v.prompts; pd.out += v.out; pd.sessions++;
+        // automatic sessions count for tokens, but their prompts were written by a program, not by you
+        const yours = s.auto ? 0 : 1;
+        if (yours) v.h.forEach((n, i) => t.h[i] += n);
+        for (const [m, n] of Object.entries(v.m)) t.m[m] = (t.m[m] || 0) + n; t.prompts += v.prompts * yours; t.out += v.out; t.read += v.read; t.replies += v.replies; t.sessions++;
+        const pd = p.days[d] ??= { prompts: 0, out: 0, sessions: 0 }; pd.prompts += v.prompts * yours; pd.out += v.out; pd.sessions++;
       }
     }
     return send(res, 200, { days, projects: Object.values(projects) });

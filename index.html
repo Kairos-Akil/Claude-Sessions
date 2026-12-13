@@ -423,6 +423,9 @@ body.mode-answers .work-shots{display:none}
 .tl-key .k-c{background:var(--ink);width:3px}
 .ctxnote b{color:var(--ink-2);font-weight:600}
 
+/* "Automatic": a session a program started, not you */
+.auto{flex:none;font:600 .66rem/1 var(--sans);color:var(--muted);border:1px solid var(--rule-2);border-radius:999px;padding:.18rem .4rem;white-space:nowrap}
+
 /* "Needs you": Claude asked a question, wants a plan approved, or seems to be waiting for your permission */
 .needs{flex:none;font:600 .68rem/1 var(--sans);color:var(--btn-fg);background:var(--btn-bg);border-radius:999px;padding:.22rem .45rem;white-space:nowrap}
 .needlist{list-style:none;margin:.8rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
@@ -579,7 +582,7 @@ body.mode-answers .work-shots{display:none}
 const TOKEN=document.querySelector('meta[name=token]')?.content||'';
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
-const UI_VERSION='5';
+const UI_VERSION='6';
 async function getJSON(url){const r=await fetch(url,{headers:{'X-Token':TOKEN}});
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`Server answered ${r.status}`);return j}
@@ -642,7 +645,12 @@ const sig=()=>JSON.stringify(all.map(s=>[s.id,s.mtime,isLive(s),s.state,needs(s)
 // A tool that has been "running" for over 20 seconds with no change is often Claude Code waiting for your permission,
 // but it can also be a slow command, hence "may be". Older than 30 minutes counts as abandoned, not waiting.
 const NEED_MS=30*60e3,STUCK_MS=20e3;
+// Automatic sessions: started by a program (e.g. a plugin's background review), not by you. Hidden unless Settings shows them.
+const showAuto=()=>store.get('showAuto')==='1';
+const shown=()=>showAuto()?all:all.filter(s=>!s.auto);
+const AUTO_TIP='Started automatically by a program (for example a plugin\'s background review), not by you';
 function needs(s){
+  if(s.auto)return ''; // nobody is waiting on an automatic session
   const age=Date.now()-s.mtime;if(age>NEED_MS)return '';
   if(s.state==='question')return 'Claude asked you a question';
   if(s.state==='plan')return 'Claude wants you to approve a plan';
@@ -654,7 +662,7 @@ let prevStates=null;
 function checkNotify(){
   const now=new Map(all.map(s=>[s.id,{state:s.state,need:needs(s)}]));
   if(prevStates&&'Notification' in window&&Notification.permission==='granted'){
-    for(const s of all){const p=prevStates.get(s.id),n=now.get(s.id);if(!p)continue;
+    for(const s of all){const p=prevStates.get(s.id),n=now.get(s.id);if(!p||s.auto)continue;
       if(store.get('notifyDone')==='1'&&s.state==='done'&&p.state!=='done'&&Date.now()-s.mtime<NEED_MS)notify(s,'Claude finished');
       else if(store.get('notifyNeeds')==='1'&&n.need&&n.need!==p.need)notify(s,n.need);}
   }
@@ -673,7 +681,7 @@ async function load(){
 function renderAll(){renderTree();if(!cur&&!$('home').classList.contains('hidden'))renderHome();lastSig=sig()}
 function folderList(){
   const m=new Map();
-  for(const s of all){const p=folderOf(s);const f=m.get(p)||{path:p,sessions:[],msgs:0,mtime:0,live:false,hasMemory:false,memory:''};
+  for(const s of shown()){const p=folderOf(s);const f=m.get(p)||{path:p,sessions:[],msgs:0,mtime:0,live:false,hasMemory:false,memory:''};
     f.sessions.push(s);f.msgs+=s.prompts;f.mtime=Math.max(f.mtime,s.mtime);f.live||=isLive(s);if(s.hasMemory){f.hasMemory=true;f.memory=s.memory}m.set(p,f)}
   const list=[...m.values()],seen={};for(const f of list)seen[baseName(f.path)]=(seen[baseName(f.path)]||0)+1;
   // Two folders with the same name show their parent too, so you can tell them apart
@@ -699,7 +707,7 @@ function renderTree(){
 }
 function treeItem(s){const need=needs(s);
   return `<li><a class="ts" href="#${esc(s.id)}" data-id="${esc(s.id)}" title="${esc(s.title)} · ${plural(s.prompts,'message')} · last active ${esc(new Date(s.mtime).toLocaleString())}"${s.id===cur?' aria-current="page"':''}>
-    <span class="t">${esc(s.title)}</span>${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isLive(s)?'<span class="pulse" title="Active now"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
+    <span class="t">${esc(s.title)}</span>${s.auto?`<span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isLive(s)?'<span class="pulse" title="Active now"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
 function saveFolders(){store.set('openFolders',JSON.stringify([...openFolders]));renderTree()}
 function toggleFolder(p,force){(force??!openFolders.has(p))?openFolders.add(p):openFolders.delete(p);saveFolders()}
 function revealFolder(p){if(p&&!openFolders.has(p))toggleFolder(p,true);else renderTree();
@@ -717,19 +725,19 @@ setInterval(async()=>{
 /* ---------- Overview ---------- */
 let glance=null; // your setup at a glance, loaded once per visit to the overview
 function renderHome(){
-  const fs=folderList(),msgs=all.reduce((a,s)=>a+s.prompts,0),live=all.filter(isLive).length,h=new Date().getHours();
-  const greet=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',waiting=all.filter(needs);
+  const list=shown(),yours=list.filter(s=>!s.auto),fs=folderList(),msgs=yours.reduce((a,s)=>a+s.prompts,0),live=yours.filter(isLive).length,h=new Date().getHours();
+  const greet=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',waiting=list.filter(needs);
   const row=s=>`<li style="--h:${hue(folderOf(s))}"><a class="rmain" href="#${esc(s.id)}">
-      <span class="rtop"><span class="sw"></span>${esc(baseName(folderOf(s)))} · ${esc(ago(s.mtime))}${isLive(s)?' <span class="live">Active</span>':''}</span>
+      <span class="rtop"><span class="sw"></span>${esc(baseName(folderOf(s)))} · ${esc(ago(s.mtime))}${isLive(s)?' <span class="live">Active</span>':''}${s.auto?` <span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}</span>
       <span class="rt">${esc(s.title)}</span><span class="rl">${esc(s.lastPrompt||s.firstPrompt||'No messages')}</span></a>
       <button class="iconbtn" data-act="copy" data-copy="${esc(resumeCmd(s))}" title="Copy resume command" aria-label="Copy resume command for ${esc(s.title)}">${ICON_TERM}</button></li>`;
   $('home').innerHTML=`<div class="home-in">
     <div class="home-top"><p class="greet">${greet}</p>
       <button class="btn primary phone-only" data-act="browse">Browse sessions</button></div>
-    <p class="sum">${all.length?`<b>${all.length}</b> session${all.length===1?'':'s'} in <b>${fs.length}</b> folder${fs.length===1?'':'s'}, and <b>${msgs}</b> message${msgs===1?'':'s'} from you.`:'No sessions yet. Start one in the terminal with <code>claude</code> and it shows up here.'}</p>
+    <p class="sum">${list.length?`<b>${list.length}</b> session${list.length===1?'':'s'} in <b>${fs.length}</b> folder${fs.length===1?'':'s'}, and <b>${msgs}</b> message${msgs===1?'':'s'} from you.`:'No sessions yet. Start one in the terminal with <code>claude</code> and it shows up here.'}</p>
     ${live?`<span class="live">${live} active right now</span>`:''}
     ${waiting.length?`<ul class="needlist">${waiting.map(s=>`<li><a href="#${esc(s.id)}"><span class="needs">Needs you</span><span class="t">${esc(s.title)}</span><span class="muted">${esc(needs(s))}</span></a></li>`).join('')}</ul>`:''}
-    ${all.length?`<section><h2>Recent <span>Your latest sessions. Every folder is in the sidebar.</span></h2><ul class="recent">${all.slice(0,6).map(row).join('')}</ul></section>`:''}
+    ${list.length?`<section><h2>Recent <span>Your latest sessions. Every folder is in the sidebar.</span></h2><ul class="recent">${list.slice(0,6).map(row).join('')}</ul></section>`:''}
     <section><h2>Your setup <span>What every session starts with</span></h2><div class="glance" id="glance">${glance?glanceHtml(glance):'<span class="muted">Loading…</span>'}</div></section>
   </div>`;
 }
@@ -785,7 +793,7 @@ function renderUsage(){
   for(const d of dayList){const b=U.days[d.k]||{};
     if(weekly&&buckets.length&&new Date(d.t).getDay()!==1){sum(buckets.at(-1),b);buckets.at(-1).end=d.t}
     else buckets.push(Object.assign(sum(structuredClone(E),b),{t:d.t,end:d.t}))}
-  const sessions=all.filter(s=>s.mtime>=start).length,label=P==='all'?'Since your first session':`In the last ${nDays} days`;
+  const sessions=all.filter(s=>!s.auto&&s.mtime>=start).length,label=P==='all'?'Since your first session':`In the last ${nDays} days`;
   const fmtDay=t=>new Date(t).toLocaleDateString([],{weekday:weekly?undefined:'short',day:'numeric',month:'short'});
   // Vertical bars with a hover tip per bar, plus a table for screen readers
   const vbars=(list,val,tip,labels,name)=>{const max=Math.max(1,...list.map(val));
@@ -1052,6 +1060,7 @@ function drawInto(col,lines){const keep=R;R={col,hist:newHist(),main:false};draw
 /* ---------- Opening a session ---------- */
 let session={},lines=[],curSize=0,view=0;
 function setMeta(s){Object.assign(session,s);const m=session,bits=[];
+  if(m.auto)bits.push(`<span class="auto" title="${AUTO_TIP}">Automatic</span>`);
   if(isLive(m))bits.push('<span class="live">Active now</span>');
   if(m.started)bits.push(`Started <b>${esc(when(Date.parse(m.started)))}</b>`);
   bits.push(`Last active <b>${esc(ago(m.mtime))}</b>`);
@@ -1319,6 +1328,8 @@ function showSettings(){
     <section class="pref"><h3>Appearance</h3>
       <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
       <div class="prow"><span>Text size</span><fieldset class="tsize"><legend class="sr">Text size</legend>${Object.keys(SIZES).map((k,i)=>`<label title="${k[0].toUpperCase()+k.slice(1)} text" style="font-size:${.75+i*.15}rem"><input type="radio" name="size" value="${k}"${k===size?' checked':''}><span aria-hidden="true">A</span><span class="sr">${k} text</span></label>`).join('')}</fieldset></div></section>
+    <section class="pref"><h3>Sessions</h3>
+      <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label></section>
     <section class="pref"><h3>Reading</h3>
       <label class="check"><input type="checkbox" name="pref" value="resume"${store.get('resume')!=='0'?' checked':''}><span>Reopen sessions where I left off<small>Otherwise a session opens at its first message. Sessions that are active right now always open at the end.</small></span></label></section>
     <section class="pref"><h3>Notifications</h3>
@@ -1331,6 +1342,7 @@ function showSettings(){
 async function setPref(input){
   const k=input.value;
   if(k==='resume'){store.set('resume',input.checked?'1':'0');return}
+  if(k==='showAuto'){store.set('showAuto',input.checked?'1':'0');renderTree();if(!cur&&!$('home').classList.contains('hidden'))renderHome();return}
   if(!input.checked){store.set(k,'0');return}
   // Notifications need the browser's permission first
   let perm='Notification' in window?Notification.permission:'unsupported';
