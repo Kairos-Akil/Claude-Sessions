@@ -17,6 +17,8 @@ function act(t,e){
   else if(a==='memory')openSetup(t.dataset.path);
   else if(a==='setup')openSetup(t.dataset.path);
   else if(a==='shortcuts')showShortcuts();
+  else if(a==='about')openAbout();
+  else if(a==='close-page')closePage();
   else if(a==='close-dialog')t.closest('dialog').close();
   else if(a==='psec')showSection(t.dataset.sec);
   else if(a==='pfile')openPFile(t.dataset.path);
@@ -53,10 +55,11 @@ document.addEventListener('pointerover',e=>{const t=e.target.closest?.('#usage [
 document.addEventListener('pointerout',e=>{if(e.target.closest?.('#usage [data-tip],#rail [data-tip]'))hideTip()});
 $('search').oninput=renderTree;
 document.addEventListener('keydown',e=>{
-  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),dlg=$('modal').open||$('setup').open;
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),dlg=$('modal').open;
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();const m=MODES.find(x=>document.body.classList.contains('mode-'+x));setMode(MODES[(MODES.indexOf(m)+1)%3]);return}
   if((e.ctrlKey||e.metaKey)&&e.key==='/'){e.preventDefault();showShortcuts();return}
   if(e.key==='Escape'&&e.target===$('search')&&$('search').value){$('search').value='';renderTree();return}
+  if(e.key==='Escape'&&!dlg&&e.target!==$('search')&&(pageShown('setup')||pageShown('about'))){closePage();return}
   if(typing||dlg||e.ctrlKey||e.metaKey||e.altKey)return;
   const k=e.key;
   if(k==='/'){e.preventDefault();if(narrow())document.body.classList.add('m-side');$('search').focus();$('search').select()}
@@ -67,6 +70,7 @@ document.addEventListener('keydown',e=>{
   else if(k==='o')act({dataset:{act:'home'}});
   else if(k==='u')act({dataset:{act:'usage'}});
   else if(k==='s')openSetup();
+  else if(k==='i')openAbout();
 });
 
 // Opened straight into a session (reload, a link): show the session view with "Loading…" right away. Otherwise the
@@ -74,5 +78,5 @@ document.addEventListener('keydown',e=>{
 if(/^#[0-9a-f]{8}-[0-9a-f-]{27}/i.test(location.hash)){
   $('home').classList.add('hidden');$('rview').classList.remove('hidden');$('homeBtn').setAttribute('aria-current','false');
   $('stripWrap').classList.add('hidden');$('col').innerHTML='<p class="note">Loading session…</p>';
-}
+}else if(isPage(location.hash))showView(location.hash.slice(1)); // same for Claude setup and About this app
 load().then(route);

@@ -74,4 +74,4 @@ async function showSubagent(agent){
   const col=el('div','col');col.style.padding='0';$('mbody').innerHTML='';$('mbody').appendChild(col);drawInto(col,r.lines);
 }
 const SHORTCUTS=[['/','Search sessions'],['J / K','Next / previous of your messages'],['Ctrl+O','Switch view: Answers only, Normal, Full context'],['D','Show or hide session details'],
-  ['O','Overview'],['U','Usage'],['S','Claude setup'],['?','This list'],['Esc','Close a dialog, or clear the search']];
+  ['O','Overview'],['U','Usage'],['S','Claude setup'],['I','About this app'],['?','This list'],['Esc','Close a dialog, or clear the search']];

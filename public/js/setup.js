@@ -133,21 +133,22 @@ const countText={settings:n=>plural(n,'file'),instructions:n=>plural(n,'CLAUDE.m
   agents:n=>plural(n,'subagent'),commands:n=>plural(n,'command'),plans:n=>plural(n,'plan')};
 
 // select: nothing (overview), "kind:<section>", a file to open, or a memory folder (its notes are shown)
+let setupCwd=''; // the folder of the session you came from, so its project files are listed too
 async function openSetup(select){
-  const cwd=cur?session.cwd||'':'';
-  let groups;try{groups=await getJSON('/api/config?cwd='+encodeURIComponent(cwd))}catch(e){alert(`Couldn't load your Claude files: ${e.message}`);return}
+  const cwd=cur?session.cwd||'':pageShown('setup')||location.hash==='#setup'?setupCwd:''; // Back/Forward to it keeps the foldersetupCwd=cwd;
+  showPage('setup','Claude setup');
+  let groups;try{groups=await getJSON('/api/config?cwd='+encodeURIComponent(cwd))}catch(e){$('pview').innerHTML=`<p class="note err">Couldn't load your Claude files: ${esc(e.message)}</p>`;return}
   USER_SETTINGS=groups.find(g=>g.kind==='settings')?.items[0]?.path||'';
   P=Object.fromEntries(groups.map(g=>[g.kind,g.items.map(i=>({...i,kind:g.kind}))]));
   const shown=SECTIONS.filter(([k])=>['overview','settings','instructions','folder'].includes(k)||files(k).length);
   $('pfiles').innerHTML=shown.map(([k,title])=>`<button class="k-${k}" data-act="psec" data-sec="${k}"><span>${esc(title)}</span>${countText[k]?`<span class="count">${files(k).length}</span>`:''}</button>`).join('');
-  if(!$('setup').open)$('setup').showModal();
   const all=Object.values(P).flat(),file=all.find(f=>f.path===select&&f.exists);
   if(select?.startsWith('kind:'))showSection(select.slice(5));
   else if(file)openPFile(file.path);
   else if(select&&all.some(f=>f.path.startsWith(select+'/')))showSection('memory',select); // a memory folder
   else showSection('overview');
 }
-function markSection(k){psec=k;document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.sec===k)));$('setup').className='k-'+k}
+function markSection(k){psec=k;document.querySelectorAll('#pfiles button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.sec===k)));const p=$('setup');p.className=p.className.replace(/\s*\bk-\S+/g,'')+' k-'+k}
 const sectionHead=k=>`<header class="vtop"><h3>${esc(SEC[k].title)}</h3><p>${esc(SEC[k].help)}</p></header>`;
 // A list of files as readable rows: title and one-line description, grouped (by folder, or yours / this project)
 function rowsHtml(items,groupOf,openGroup){

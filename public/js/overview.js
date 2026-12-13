@@ -36,11 +36,22 @@ function glanceHtml(g){
   return b('Model',g.model,g.settingsPath)+b('Effort',g.effort,g.settingsPath)+b('Permission mode',g.mode,g.settingsPath)+b('Plugins on',g.plugins,g.settingsPath)
     +b('CLAUDE.md files',g.claudeMd,'kind:instructions')+b('Memory notes',g.memory,'kind:memory')+b('Skills',g.skills,'kind:skills')+b('Plans',g.plans,'kind:plans');
 }
-// The main area shows one of three views: the overview, the usage page, or a session
+// The main area shows one view: the overview, usage, a session, Claude setup or About this app
 function showView(v){
-  for(const id of ['home','usage','rview'])$(id).classList.toggle('hidden',id!==v);
-  $('homeBtn').setAttribute('aria-current',String(v==='home'));$('usageBtn').setAttribute('aria-current',String(v==='usage'));
+  for(const id of ['home','usage','rview','setup','about'])$(id).classList.toggle('hidden',id!==v);
+  for(const[b,id]of[['homeBtn','home'],['usageBtn','usage'],['setupBtn','setup']])$(b).setAttribute('aria-current',String(v===id));
+  document.querySelector('[data-act=about]').setAttribute('aria-current',String(v==='about'));
   document.body.classList.toggle('reading',v==='rview');if(v!=='rview')document.body.classList.remove('m-side','rail-open');
 }
+// Claude setup and About this app are pages with their own address (#setup, #about); ✕ or Esc goes back to where you came from
+let pageFrom='';
+const isPage=h=>/^#(setup|about)$/.test(h),pageShown=id=>!$(id).classList.contains('hidden');
+function showPage(id,title){
+  if(!isPage(location.hash))pageFrom=location.hash;
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  cur=null;view++;showView(id);document.title=title+' · Claude Sessions';renderTree();
+  if(location.hash!=='#'+id)history.pushState(null,'','#'+id);
+}
+function closePage(){location.hash=pageFrom&&!isPage(pageFrom)?pageFrom:''}
 function showHome(){cur=null;view++;showView('home');document.title='Claude Sessions';renderTree();renderHome();loadGlance()}
 

@@ -35,10 +35,11 @@ A new window works with Firefox and Chromium-based browsers (Chrome, Chromium, B
 ## What it shows
 
 - **Sidebar:** every session, grouped in folders (like VS Code). A badge shows when Claude is waiting for you.
-- **Conversation:** three views: *Answers only*, *Normal*, and *Full context* (also the system prompt, CLAUDE.md, reminders and Claude's thinking). Screenshots Claude looked at are shown as pictures. The address bar remembers which message you're on (`#<session>/m12`).
+- **Conversation:** three views. *Answers only* shows your messages and Claude's answers; *Normal* also shows its tool calls, thinking, subagents (with their reports) and Claude Code's own notes to Claude; *Full context* adds what Claude received that you never see (system prompt, CLAUDE.md files, skills list, hook output). Screenshots Claude looked at are shown as pictures. The address bar remembers which message you're on (`#<session>/m12`).
 - **Session details:** a timeline, context size, files changed (each edit, or before → now), files read, commands, web, subagents with their own transcripts, images, and where everything is saved.
 - **Usage:** your messages and Claude's tokens per day, hour, model and project.
 - **Claude setup:** your settings explained in plain words, CLAUDE.md files, memory, skills, subagent definitions, custom commands, plans, and what's inside `~/.claude`.
+- **About this app:** this README, behind the **i** next to the title (or press I).
 - **Settings** (for this page only): theme, text size, reopening sessions where you left off, notifications, and whether to show automatic sessions (started by a program, such as a plugin's background review).
 
 ## Where the data comes from
@@ -92,6 +93,7 @@ The scripts in `public/js/` are plain scripts that share one scope, loaded in th
 | `modes.js` | Answers only / Normal / Full context |
 | `strip.js` | the "Your messages" strip and scrolling |
 | `setup.js` | the Claude setup panel and the settings explanations |
+| `about.js` | About this app: this README, behind the i next to the title |
 | `main.js` | the one click / key listener for the whole page, and startup |
 
 ## Security

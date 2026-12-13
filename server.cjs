@@ -27,7 +27,7 @@ const ORIGINS = new Set([...HOSTS].map(h => `http://${h}`));
 
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in public/js/core.js.
-const UI_VERSION = '7';
+const UI_VERSION = '8';
 
 // The browser may only run this page's own script files, load its own styles and fonts, and talk to this server.
 // Transcripts contain text from websites and tools; this is a second line of defence behind the page's HTML escaping.
@@ -91,6 +91,7 @@ async function handle(req, res) {
       if (!r) throw new HttpError(404, 'This session saved no original of that file');
       return send(res, 200, r);
     }
+    case '/api/readme': return send(res, 200, { content: fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8') }); // About this app
     case '/api/claude-dir': return send(res, 200, claudeDir());
     case '/api/config': return send(res, 200, configGroups(u.searchParams.get('cwd') ? expand(u.searchParams.get('cwd')) : ''));
     case '/api/file': { // read one settings, CLAUDE.md, memory, skill, command or plan file

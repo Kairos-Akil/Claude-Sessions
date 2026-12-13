@@ -37,11 +37,13 @@ async function openS(id,msg=0){
   if(target>1&&p)p.el.scrollIntoView({block:'start'});else if(isLive(s)){c.scrollTop=c.scrollHeight;stick=true}else c.scrollTop=0;
   posReady=true;curTick=-2;onChatScroll();
 }
-// The address bar holds the open view: #usage, or a session (#id) and the message you're at (#id/m12).
+// The address bar holds the open view: #usage, #setup, #about, or a session (#id) and the message you're at (#id/m12).
 // So reloading keeps your place, the back button works, and you can copy a link to one message.
 function route(){
   const h=location.hash.slice(1),m=/^([0-9a-f-]{36})(?:\/m(\d+))?$/i.exec(h);
   if(h==='usage')return showUsage();
+  if(h==='setup')return openSetup();
+  if(h==='about')return openAbout();
   if(m&&ID_RE.test(m[1])){if(m[1]!==cur)openS(m[1],+m[2]||0);else if(m[2])jumpTo(+m[2]-1)}
   else showHome();
 }

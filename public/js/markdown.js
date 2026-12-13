@@ -8,6 +8,7 @@ function mdInline(s){
   return esc(s)
     .replace(/`([^`\n]+)`/g,(_,c)=>stash(`<code>${c}</code>`))
     .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g,(_,t,u)=>link(u,t))
+    .replace(/&lt;(https?:\/\/[^\s&]+)&gt;/g,(_,u)=>link(u,u))
     .replace(/(^|[\s(])(https?:\/\/[^\s<]*[^\s<.,;:!?)])/g,(_,p,u)=>p+link(u,u))
     .replace(/\*\*(?=\S)([^\n]*?\S)\*\*/g,'<strong>$1</strong>')
     .replace(/__(?=\S)([^\n]*?\S)__/g,'<strong>$1</strong>')

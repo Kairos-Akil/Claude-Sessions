@@ -1,4 +1,4 @@
-/* ---------- Dialogs: setup panel (drawer), file changes, subagent transcripts, shortcuts ---------- */
+/* ---------- Dialogs and pages: setup panel, about, file changes, subagent transcripts, shortcuts ---------- */
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);border-radius:var(--r-lg);box-shadow:var(--shadow-lg);width:min(52rem,calc(100vw - 2rem));max-height:calc(100dvh - 3rem)}
 dialog::backdrop{background:rgb(20 20 19 / .4)}
 dialog[open]{display:flex;flex-direction:column}
@@ -11,17 +11,17 @@ dialog[open]{display:flex;flex-direction:column}
 .change h3 span{font-weight:400;color:var(--muted)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.2rem;align-items:center;font-size:var(--fs-md)}
 .keys dt{text-align:right}.keys dd{margin:0;color:var(--ink-2)}
-#setup{margin:0 0 0 auto;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;width:min(66rem,100vw);border-radius:0;animation:slide .2s ease-out}
-@keyframes slide{from{transform:translateX(28px);opacity:0}}
+/* Claude setup and About this app: full pages in the main area, sections on the left */
+.page{flex:1;display:flex;flex-direction:column;min-height:0}
 .k-settings{--c:var(--set-c)} .k-instructions{--c:var(--clay-ink)} .k-memory{--c:var(--mem)} .k-skills{--c:var(--ok)} .k-agents{--c:var(--ctx)} .k-commands{--c:var(--ink-2)} .k-plans{--c:var(--muted)} .k-folder{--c:var(--ink)} .k-overview{--c:var(--clay)}
 .pbody{flex:1;display:grid;grid-template-columns:15.5rem 1fr;min-height:0}
 /* Setup panel: sections on the left, then one section (a list) or one file on the right */
-#pfiles{overflow:auto;padding:.6rem .5rem 1rem;border-right:1px solid var(--rule);background:var(--side);display:flex;flex-direction:column;gap:.1rem}
-#pfiles button{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;border:0;border-radius:var(--r-sm);background:none;padding:.5rem .65rem;font:500 var(--fs-md) var(--sans);color:var(--ink-2);cursor:pointer}
-#pfiles button::before{content:'';width:.45rem;height:.45rem;border-radius:50%;background:var(--c);flex:none}
-#pfiles button span:first-child{flex:1}
-#pfiles button:hover{background:var(--hover)}
-#pfiles button[aria-current=true]{background:var(--sel);color:var(--ink);font-weight:600} /* same as the sidebar */
+.dnav{overflow:auto;padding:.6rem .5rem 1rem;border-right:1px solid var(--rule);background:var(--side);display:flex;flex-direction:column;gap:.1rem}
+.dnav button{display:flex;align-items:center;gap:.5rem;width:100%;text-align:left;border:0;border-radius:var(--r-sm);background:none;padding:.5rem .65rem;font:500 var(--fs-md) var(--sans);color:var(--ink-2);cursor:pointer}
+.dnav button::before{content:'';width:.45rem;height:.45rem;border-radius:50%;background:var(--c);flex:none}
+.dnav button span:first-child{flex:1}
+.dnav button:hover{background:var(--hover)}
+.dnav button[aria-current=true]{background:var(--sel);color:var(--ink);font-weight:600} /* same as the sidebar */
 .viewer{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;padding:1.2rem 1.4rem 1.6rem;gap:.9rem}
 .vtop h3{font:500 1.25rem/1.25 var(--serif);margin:0}
 .vtop p{margin:.3rem 0 0;color:var(--muted);font-size:var(--fs-md);max-width:48em}
@@ -79,3 +79,6 @@ dialog[open]{display:flex;flex-direction:column}
 .pnote{font-size:var(--fs-xs);color:var(--muted);margin:.4rem 0 0}
 .pwarn{font-size:var(--fs-sm);color:var(--err);margin:.4rem 0 0}
 
+/* About this app: the README, read like a reply, in one centred column */
+#aview{align-items:center}
+.about{font:1.0625rem/1.7 var(--serif);width:100%;max-width:46rem}

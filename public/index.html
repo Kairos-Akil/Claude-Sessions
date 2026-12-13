@@ -16,7 +16,7 @@
 <div id="app">
   <nav id="side" aria-label="Sessions">
     <div class="side-top">
-      <p class="brand">Claude Sessions</p>
+      <div class="brandrow"><p class="brand">Claude Sessions</p><button class="iconbtn info" data-act="about" aria-label="About this app" title="About this app (I)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path d="M8 7.2v4"/><circle cx="8" cy="4.9" r=".2" fill="currentColor"/></svg></button></div>
       <button class="navbtn" id="homeBtn" data-act="home" aria-current="true">
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.2"/></svg>Overview</button>
       <button class="navbtn" id="usageBtn" data-act="usage" aria-current="false">
@@ -27,7 +27,7 @@
     <div class="side-h"><span id="treeTitle">Folders</span><span><button data-act="expand-all">Open all</button><button data-act="collapse-all">Close all</button></span></div>
     <div id="tree"></div>
     <div class="side-foot">
-      <button class="navbtn" data-act="setup"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Claude setup</button>
+      <button class="navbtn" id="setupBtn" data-act="setup" aria-current="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Claude setup</button>
       <button class="navbtn" data-act="shortcuts"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6 12h8"/></svg>Shortcuts</button>
       <button class="navbtn" data-act="settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 6h8M15.5 6h1M3.5 14h1M8.5 14h8"/><circle cx="13.5" cy="6" r="2"/><circle cx="6.5" cy="14" r="2"/></svg>Settings</button>
     </div>
@@ -36,6 +36,19 @@
   <main id="main">
     <div id="home"></div>
     <div id="usage" class="hidden"></div>
+    <div id="setup" class="page hidden" role="region" aria-labelledby="ptitle">
+      <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>What Claude Code reads every time a session starts.</p></div>
+        <button class="iconbtn" data-act="close-page" aria-label="Close (Esc)" title="Back to where you were (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+      <div class="pbody">
+        <nav id="pfiles" class="dnav" aria-label="Sections"></nav>
+        <section class="viewer" id="pview" aria-live="polite"></section>
+      </div>
+    </div>
+    <div id="about" class="page hidden" role="region" aria-labelledby="atitle">
+      <div class="dhead"><div><h2 id="atitle">About Claude Sessions</h2><p>What it does, how to start it, and how it's built.</p></div>
+        <button class="iconbtn" data-act="close-page" aria-label="Close (Esc)" title="Back to where you were (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+      <section class="viewer" id="aview"></section>
+    </div>
 
     <div id="rview" class="hidden">
       <div id="chat" tabindex="-1">
@@ -75,14 +88,6 @@
   <div class="mbody" id="mbody"></div>
 </dialog>
 
-<dialog id="setup" aria-labelledby="ptitle">
-  <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>What Claude Code reads every time a session starts.</p></div>
-    <button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
-  <div class="pbody">
-    <nav id="pfiles" aria-label="Sections"></nav>
-    <section class="viewer" id="pview" aria-live="polite"></section>
-  </div>
-</dialog>
 <script src="/js/core.js"></script>
 <script src="/js/sidebar.js"></script>
 <script src="/js/overview.js"></script>
@@ -96,5 +101,6 @@
 <script src="/js/modes.js"></script>
 <script src="/js/strip.js"></script>
 <script src="/js/setup.js"></script>
+<script src="/js/about.js"></script>
 <script src="/js/main.js"></script>
 </body></html>
