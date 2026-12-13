@@ -37,7 +37,7 @@
     <div id="home"></div>
     <div id="usage" class="hidden"></div>
     <div id="setup" class="page hidden" role="region" aria-labelledby="ptitle">
-      <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>What Claude Code reads every time a session starts.</p></div>
+      <div class="dhead"><div><h2 id="ptitle">Claude setup</h2></div>
         <button class="iconbtn" data-act="close-page" aria-label="Close (Esc)" title="Back to where you were (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
       <div class="pbody">
         <nav id="pfiles" class="dnav" aria-label="Sections"></nav>
@@ -45,7 +45,7 @@
       </div>
     </div>
     <div id="about" class="page hidden" role="region" aria-labelledby="atitle">
-      <div class="dhead"><div><h2 id="atitle">About Claude Sessions</h2><p>What it does, how to start it, and how it's built.</p></div>
+      <div class="dhead"><div><h2 id="atitle">About Claude Sessions</h2></div>
         <button class="iconbtn" data-act="close-page" aria-label="Close (Esc)" title="Back to where you were (Esc)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
       <section class="viewer" id="aview"></section>
     </div>
@@ -59,7 +59,7 @@
           <div class="ractions">
             <button class="btn primary" data-act="resume" title="Copies a command that opens this session in Claude Code. Paste it into your terminal.">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg><span>Copy resume command</span></button>
-            <div class="seg" role="group" aria-label="What to show (Ctrl+O switches)" aria-describedby="modeHint">
+            <div class="seg" role="group" aria-label="What to show (Ctrl+O switches)">
               <button data-mode="answers">Answers only</button>
               <button data-mode="normal">Normal</button>
               <button data-mode="full">Full context</button>
@@ -67,7 +67,6 @@
             <span class="grow"></span>
             <button class="btn" data-act="rail" id="railBtn" aria-controls="rail" title="What Claude changed, read and ran (D)">
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M10 2.5v11"/></svg>Details</button>
-            <p class="modehint" id="modeHint"></p>
           </div>
         </header>
         <!-- the header scrolls away while you read; this strip stays pinned at the top -->

@@ -79,6 +79,44 @@ dialog[open]{display:flex;flex-direction:column}
 .pnote{font-size:var(--fs-xs);color:var(--muted);margin:.4rem 0 0}
 .pwarn{font-size:var(--fs-sm);color:var(--err);margin:.4rem 0 0}
 
-/* About this app: the README, read like a reply, in one centred column */
+/* About this app: a short guide in one centred column */
 #aview{align-items:center}
-.about{font:1.0625rem/1.7 var(--serif);width:100%;max-width:46rem}
+.about{width:100%;max-width:54rem;display:flex;flex-direction:column;gap:2.4rem;padding:.6rem 0 1.5rem}
+.about section h4{font:600 1rem var(--sans);margin:0 0 .85rem;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
+.about section h4 span{font-weight:400;color:var(--muted);font-size:var(--fs-md)}
+.ab-hero{display:flex;gap:1.3rem;align-items:center}
+.ab-logo{width:4.5rem;height:4.5rem;flex:none}
+.ab-hero h3{font:500 2rem/1.15 var(--serif);margin:0}
+.ab-hero p{margin:.3rem 0 0;color:var(--ink-2);font:1.0625rem/1.5 var(--serif)}
+.ab-links{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.9rem}
+.ab-links .btn{text-decoration:none}
+/* the tour: one small card per feature */
+.ab-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:.75rem}
+.ab-card{background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:.95rem 1.05rem;display:flex;flex-direction:column;gap:.35rem}
+.ab-card .ic{width:2rem;height:2rem;border-radius:.55rem;background:var(--clay-soft);color:var(--clay-ink);display:grid;place-items:center;margin-bottom:.2rem}
+.ab-card .ic svg{width:1.15rem;height:1.15rem}
+.ab-card h5{font:600 var(--fs-base) var(--sans);margin:0}
+.ab-card p{margin:0;color:var(--ink-2);font-size:var(--fs-md);line-height:1.55}
+.ab-try{margin-top:auto;padding-top:.45rem;display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;font-size:var(--fs-xs);color:var(--muted)}
+/* how to read a session: a small sample of each look, with what it means */
+.ab-legend{display:grid;grid-template-columns:minmax(13rem,17rem) 1fr;gap:.75rem 1.4rem;align-items:center;margin:0}
+.ab-legend dd{margin:0;color:var(--ink-2);font-size:var(--fs-md)}
+.lg{display:block;font-size:var(--fs-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-card{border:1px solid var(--rule);border-left:3px solid var(--clay);border-radius:var(--r-sm);background:var(--raise);padding:.4rem .7rem;font-weight:600;color:var(--clay-ink)}
+.lg-agent{border-left-color:var(--sky);color:var(--sky-ink)}
+.lg-think{border-left:2px solid var(--ctx);padding:.1rem 0 .1rem .7rem;font:italic var(--fs-md) var(--serif);color:var(--muted)}
+.lg-tools{border:1px solid var(--rule);border-radius:var(--r-sm);background:var(--raise);padding:.4rem .7rem;color:var(--muted)}
+.lg-tools b{color:var(--ink);margin-right:.3rem}
+.lg-note{color:var(--muted)}.lg-note b{margin-right:.3rem}
+.lg-stop{color:var(--err);font-weight:600}
+.lg-ctx{border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r-sm);padding:.4rem .7rem;color:var(--muted)}
+.lg-ctx b{color:var(--ctx);margin-right:.3rem}
+.ab-three{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.ab-three>div{background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:.9rem 1.05rem;font-size:var(--fs-md);color:var(--ink-2);line-height:1.55}
+.ab-three b{display:block;color:var(--ink);margin-bottom:.2rem}
+.ab-path{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.ab-path code{font-size:var(--fs-md);background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r-xs);padding:.25rem .55rem}
+.ab-p{margin:.7rem 0 0;color:var(--ink-2);font-size:var(--fs-md);max-width:44rem;line-height:1.6}
+.ab-keys{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:.55rem 1rem;align-items:center;margin:0;font-size:var(--fs-md)}
+.ab-keys dt{text-align:right}.ab-keys dd{margin:0;color:var(--ink-2)}
+.ab-foot{border-top:1px solid var(--rule);padding-top:1rem;font-size:var(--fs-xs);color:var(--muted);line-height:1.7;text-align:center}

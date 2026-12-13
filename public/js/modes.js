@@ -9,8 +9,9 @@ function setMode(m){
   if(!MODES.includes(m))m='normal';
   document.body.classList.remove(...MODES.map(x=>'mode-'+x));document.body.classList.add('mode-'+m);store.set('mode',m);
   document.querySelectorAll('.seg [data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
-  $('modeHint').textContent=MODE_HINT[m];$('announce').textContent=MODE_HINT[m];
+  $('announce').textContent=MODE_HINT[m];
   if(cur)onChatScroll();
 }
+document.querySelectorAll('[data-mode]').forEach(b=>b.title=MODE_HINT[b.dataset.mode]); // what each view shows, on hover
 setMode(store.get('mode'));
 

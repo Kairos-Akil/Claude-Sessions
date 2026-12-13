@@ -1,48 +1,155 @@
+<div align="center">
+
+<img src="./launcher/claude-sessions.svg" alt="Claude Sessions logo" width="110" />
+
 # Claude Sessions
 
-A local web page for looking through your [Claude Code](https://claude.com/claude-code) sessions: what Claude did, what it read and changed, how full its context was, and how Claude Code is set up on your machine.
+**See everything Claude Code does, without leaving the terminal.**
 
-It only **reads** files. It never sends messages, edits or deletes anything, and it never contacts the internet (fonts are served locally). To work with Claude, use the terminal; to continue a session there, use **Copy resume command**.
+Keep working with [Claude Code](https://claude.com/claude-code) in your terminal, and open this next to it
+whenever you want to know what's going on: your sessions, what Claude read, changed and looked at,
+and where all of it is saved.
 
-## Start
+<img src="./docs/screenshots/session.png" alt="A session in Claude Sessions: your message with a screenshot, Claude's thinking, its tool calls, and the session details" width="860" />
+
+</div>
+
+## Why I made this
+
+I love Claude Code and I want to keep using it in the terminal. But a lot of things are hard to find. Finding an old session means typing `/resume`, scrolling, pressing Ctrl+A to see all of them, and scrolling some more. And memory: where is that saved again, and for which project?
+
+Honestly, not knowing exactly what the AI does and sees makes me nervous. So I built a simple page that shows me everything, while Claude Code stays right where it is.
+
+## What makes it convenient
+
+### All your sessions, at a glance
+
+Every session from every project, sorted into folders, newest first. Click one and you're in. No `/resume`, no scrolling through a list in the terminal. You'll still need the terminal to actually talk to Claude, though. A badge tells you when Claude is waiting for your answer.
+
+<div align="center">
+<img src="./docs/screenshots/overview.png" alt="The overview: recent sessions and the folder sidebar" width="760" />
+</div>
+
+### See the images, not just "[image]"
+
+The screenshots you send Claude and the ones it takes itself, for example to check a page it just changed, show up as real pictures right in the conversation. Click one to see it big.
+
+<div align="center">
+<img src="./docs/screenshots/image.png" alt="A screenshot Claude took, opened large" width="760" />
+</div>
+
+### Read a session three ways
+
+- **Answers only:** just your messages and Claude's answers, for when you want the result.
+- **Normal:** also every tool call (folded, so it stays tidy), Claude's thinking, and the notes Claude Code adds in between.
+- **Full context:** also what Claude received that you never see: the system prompt, your CLAUDE.md files, the skills list, the environment.
+
+Switch with one click, or with Ctrl+O.
+
+<div align="center">
+<img src="./docs/screenshots/views.png" alt="The same session in Answers only, Normal and Full context" width="860" />
+</div>
+
+### Know where everything is
+
+Every session shows where its folder, transcript and memory are saved, with a button to copy each path. So you always know what's stored on your computer, and can delete a session yourself if you want to. **Copy resume command** gives you the exact command to continue it in the terminal.
+
+<div align="center">
+<img src="./docs/screenshots/saved.png" alt="Session details: images, and where everything is saved" width="300" />
+</div>
+
+### Memory, sorted by project
+
+Everything Claude remembered, grouped by the project it belongs to, with a one-line summary of each note. Next to it, your settings explained in plain words, your CLAUDE.md files, skills, subagents, commands and plans.
+
+<div align="center">
+<img src="./docs/screenshots/memory.png" alt="Claude setup: memory notes grouped by project" width="760" />
+</div>
+
+### And a lot of small things
+
+- **Files changed:** each edit as a diff, or the whole file before and after.
+- **Subagents:** what Claude handed off, the report it got back, and everything the subagent did.
+- **Usage:** your messages and Claude's tokens per day, hour, model and project.
+- **Timeline and context:** how long Claude worked on each message, and how full its memory of the conversation was.
+- **Comfort:** light, dark and OLED themes, three text sizes, keyboard shortcuts, notifications when Claude needs you, and links straight to a single message.
+
+<div align="center">
+<img src="./docs/screenshots/usage.png" alt="The Usage page in dark mode" width="760" />
+
+*All screenshots show demo data.*
+</div>
+
+**It only reads.** It never sends messages, changes or deletes anything, and never connects to the internet. Your sessions stay on your computer.
+
+## Feedback
+
+Found a bug, have an idea, or just want to share your thoughts? I'd love to hear from you. No account needed, and you don't have to give any personal information.
+
+<div align="center">
+<a href="https://tally.so/r/jeBzxa"><img src="https://img.shields.io/badge/Send%20feedback-B5532F?style=for-the-badge" alt="Send feedback" /></a>
+</div>
+
+Or use the [feedback form](https://tally.so/r/jeBzxa) directly, or [open an issue](https://github.com/Kairos-Akil/Claude-Sessions/issues).
+
+## Get started
+
+You need Linux and [Node.js](https://nodejs.org/) 18 or newer. Nothing else to install.
 
 ```bash
+git clone https://github.com/Kairos-Akil/Claude-Sessions.git
+cd Claude-Sessions
 ./startServer.sh
 ```
 
-This stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens <http://localhost:4567> in a new browser window.
+That's it: the page opens in a new browser window.
+
+---
+
+## Details
+
+### Starting and stopping
+
+`./startServer.sh` stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens http://localhost:4567.
 
 Always open it this way (or with the app menu entry below): it hands the page the key that keeps other users of the computer out of your sessions. After that, reloading or a bookmark works too.
-
-Needs Linux and Node.js 18 or newer. Nothing to install: no dependencies, no build step.
 
 | Setting (environment variable) | What it does |
 |---|---|
 | `CLAUDE_SESSIONS_PORT` | Use another port than 4567, e.g. `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh` |
-| `CLAUDE_CONFIG_DIR` | Claude Code's own setting for keeping its files somewhere else than `~/.claude`; this page follows it |
+| `CLAUDE_CONFIG_DIR` | Claude Code's own setting for keeping its files somewhere else than `~/.claude`; this app follows it |
+| `CLAUDE_SESSIONS_DEBUG` | `CLAUDE_SESSIONS_DEBUG=1 ./startServer.sh` writes every request the page makes to `server.log`, with whether and how fast it was answered |
 
-**Optional: app menu entry.** To get "Claude Sessions" in your app menu, run once:
+### App menu entry (optional)
 
 ```bash
-./install-launcher.sh            # add the menu entry
+./install-launcher.sh            # add "Claude Sessions" to your app menu
 ./install-launcher.sh --remove   # take it out again
 ```
 
-Clicking it does the same as `./startServer.sh`. The entry points to wherever this folder is; if you move the folder, run the script again.
+Clicking it does the same as `./startServer.sh`. The entry points to wherever this folder is; if you move the folder, run the script again. A new window works with Firefox and Chromium-based browsers; with any other default browser the page opens in a tab.
 
-A new window works with Firefox and Chromium-based browsers (Chrome, Chromium, Brave, Vivaldi, Edge, Opera). With any other default browser the page opens in a tab instead.
+### Troubleshooting
 
-## What it shows
+- **"This page was updated, but the server behind it is still the old version":** run `./startServer.sh` again.
+- **"Open Claude Sessions with ./startServer.sh or the app menu":** the page doesn't have its key (new browser, cleared site data, or `.token` was deleted). Open it once with `./startServer.sh`.
+- **"Port 4567 is used by another program":** start on another port: `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`.
+- **A session shows "(can't read this session …)":** its file can't be read, often because it was created with `sudo claude` and belongs to root.
+- **"Claude Sessions didn't start":** the reason is in `server.log`.
+- **Very large sessions** (hundreds of MB) take a moment to open. After that, only what's new is loaded.
+- **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.
 
-- **Sidebar:** every session, grouped in folders (like VS Code). A badge shows when Claude is waiting for you.
-- **Conversation:** three views. *Answers only* shows your messages and Claude's answers; *Normal* also shows its tool calls, thinking, subagents (with their reports) and Claude Code's own notes to Claude; *Full context* adds what Claude received that you never see (system prompt, CLAUDE.md files, skills list, hook output). Screenshots Claude looked at are shown as pictures. The address bar remembers which message you're on (`#<session>/m12`).
-- **Session details:** a timeline, context size, files changed (each edit, or before → now), files read, commands, web, subagents with their own transcripts, images, and where everything is saved.
-- **Usage:** your messages and Claude's tokens per day, hour, model and project.
-- **Claude setup:** your settings explained in plain words, CLAUDE.md files, memory, skills, subagent definitions, custom commands, plans, and what's inside `~/.claude`.
-- **About this app:** this README, behind the **i** next to the title (or press I).
-- **Settings** (for this page only): theme, text size, reopening sessions where you left off, notifications, and whether to show automatic sessions (started by a program, such as a plugin's background review).
+### Security
 
-## Where the data comes from
+The server listens on `127.0.0.1` only, and only you can read your sessions through it:
+
+- **Other users of the computer:** every API request needs a key stored in `.token` in this folder, readable by you only. `startServer.sh` hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage and removes it from the address.
+- **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
+- **`startServer.sh`** only ever stops its own server: if another program uses the port, it says so and leaves it alone.
+
+The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
+
+### Where the data comes from
 
 Everything is read from Claude Code's own files:
 
@@ -56,7 +163,13 @@ Everything is read from Claude Code's own files:
 | Instructions | `~/.claude/CLAUDE.md`, `<project>/CLAUDE.md` |
 | Skills, subagent definitions, commands, plans | `~/.claude/skills`, `agents`, `commands`, `plans` (and the project's `.claude/`) |
 
-## Files
+### Tech stack
+
+- Plain [Node.js](https://nodejs.org/) server using only built-in modules, no dependencies
+- Plain JavaScript and CSS in the browser, no framework and no build step
+- Fonts served locally: Instrument Sans, Source Serif 4 and JetBrains Mono
+
+### Project structure
 
 ```
 server.cjs              starts the server, checks every request, routes it
@@ -66,66 +179,32 @@ server/
   setup.cjs             Claude's own files for the Setup panel; before / after of edited files
 public/                 everything the browser loads
   index.html            page structure only
-  css/                  one file per area, loaded in this order:
-                        base, layout (sidebar), overview, conversation, details, dialogs, usage, responsive
-  js/                   one file per feature, see below
-  fonts/                Instrument Sans (interface), Source Serif 4 (Claude's replies), JetBrains Mono (code)
-                        and their license, OFL.txt
+  css/                  one file per area: base, layout, overview, conversation, details, dialogs, usage, responsive
+  js/                   one file per feature (theme, core, sidebar, overview, usage, markdown, transcript,
+                        session, details, dialogs, settings, modes, strip, setup, about, main), loaded in that order
+  fonts/                the three fonts and their licence, OFL.txt
+docs/screenshots/       the pictures in this README
 startServer.sh          (re)starts the server and opens the page in a new window
 install-launcher.sh     optional: adds or removes the app menu entry
 launcher/               the menu entry's icon
 ```
 
-The scripts in `public/js/` are plain scripts that share one scope, loaded in this order (see the end of `index.html`):
-
-| File | What it does |
-|---|---|
-| `theme.js` | picks light or dark before the page is drawn (loaded in `<head>`) |
-| `core.js` | API calls, small helpers (escaping, times, formatting), text size |
-| `sidebar.js` | the folder tree, "needs you" detection, notifications |
-| `overview.js` | the overview page and switching between views |
-| `usage.js` | the Usage page and its charts |
-| `markdown.js` | turns Claude's Markdown into HTML (escapes everything first) |
-| `transcript.js` | draws a conversation: messages, tool calls, images, context |
-| `session.js` | opening a session, the address bar, live updates while a session is active |
-| `details.js` | the Session details panel and the timeline |
-| `dialogs.js` | file changes and before → now, subagent transcripts, shortcuts |
-| `settings.js` | the Settings dialog |
-| `modes.js` | Answers only / Normal / Full context |
-| `strip.js` | the "Your messages" strip and scrolling |
-| `setup.js` | the Claude setup panel and the settings explanations |
-| `about.js` | About this app: this README, behind the i next to the title |
-| `main.js` | the one click / key listener for the whole page, and startup |
-
-## Security
-
-The server listens on `127.0.0.1` only, and only you can read your sessions through it:
-
-- **Other users of the computer:** every API request needs a key that is stored in `.token` in this folder, readable by you only. `startServer.sh` hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage, which is tied to this exact address and port, and removes it from the address.
-- **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
-- **`startServer.sh`** only ever stops its own server: if another program uses the port, it says so and leaves it alone.
-
- The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown; images must be real base64 images. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
-
-## Changing it
+### Changing it
 
 - **No build step.** Edit a file, reload the page. If you changed anything in `server.cjs` or `server/`, run `./startServer.sh` again.
-- **Script order matters.** Code that runs while the page loads may only use what earlier files define; anything inside functions or event handlers can use everything.
+- **Script order matters.** The scripts in `public/js/` share one scope; code that runs while the page loads may only use what earlier files define.
 - **When you change the API,** raise `UI_VERSION` in `server.cjs` and `public/js/core.js` together. The page then warns when an old server is still running.
 - **Keep it read-only.** The server only accepts `GET` requests.
 
-## Troubleshooting
+---
 
-- **"This page was updated, but the server behind it is still the old version":** run `./startServer.sh` again.
-- **"Open Claude Sessions with ./startServer.sh or the app menu":** the page doesn't have its key (new browser, cleared site data, or `.token` was deleted). Open it once with `./startServer.sh`.
-- **"Port 4567 is used by another program":** start on another port: `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`.
-- **A session shows "(can't read this session …)":** its file can't be read, often because it was created with `sudo claude` and belongs to root.
-- **"Claude Sessions didn't start":** the reason is in `server.log` in this folder.
-- **Very large sessions** (hundreds of MB) are read in full each time they change, which takes a moment.
-- **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.
+## Support
 
-## License
+Claude Sessions is a solo passion project. A star on the repository is the best way to support it. Thanks!
 
-The fonts in `public/fonts/` are under the SIL Open Font License 1.1 (see `public/fonts/OFL.txt`).
+## Licence
+
+This project is licensed under the MIT License. See the [`LICENSE`](./LICENSE) file for details.
+The fonts in `public/fonts/` keep their SIL Open Font License 1.1 (see `public/fonts/OFL.txt`).
 
 Claude Sessions is not made by or affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.

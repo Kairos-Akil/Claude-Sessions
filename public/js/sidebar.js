@@ -44,7 +44,7 @@ function renderAll(){renderTree();if(!cur&&!$('home').classList.contains('hidden
 function folderList(){
   const m=new Map();
   for(const s of shown()){const p=folderOf(s);const f=m.get(p)||{path:p,sessions:[],msgs:0,mtime:0,live:false,hasMemory:false,memory:''};
-    f.sessions.push(s);f.msgs+=s.prompts;f.mtime=Math.max(f.mtime,s.mtime);f.live||=isLive(s);if(s.hasMemory){f.hasMemory=true;f.memory=s.memory}m.set(p,f)}
+    f.sessions.push(s);f.msgs+=s.prompts;f.mtime=Math.max(f.mtime,s.mtime);f.live||=isWorking(s);if(s.hasMemory){f.hasMemory=true;f.memory=s.memory}m.set(p,f)}
   const list=[...m.values()],seen={};for(const f of list)seen[baseName(f.path)]=(seen[baseName(f.path)]||0)+1;
   // Two folders with the same name show their parent too, so you can tell them apart
   for(const f of list){const b=baseName(f.path);f.label=esc(b);if(seen[b]>1){const parts=tilde(f.path).split('/');f.label=`<small>${esc(parts.at(-2)||'')}/</small>${esc(b)}`}}
@@ -61,7 +61,7 @@ function renderTree(){
     const ss=f.sessions.filter(s=>matches(s,q));if(q&&!ss.length)return '';found+=ss.length;
     const isOpen=!!q||openFolders.has(f.path);
     return `<div class="tf" style="--h:${hue(f.path)}"><div class="tf-row"><button class="tf-h" data-act="toggle" data-folder="${esc(f.path)}" aria-expanded="${isOpen}" title="${esc(tilde(f.path))}">
-      <span class="chev"></span><span class="sw"></span><span class="fname">${f.label}</span>${f.live?'<span class="pulse" title="A session here is active right now"></span>':''}<span class="count">${ss.length}</span></button>${memBtn(f)}</div>
+      <span class="chev"></span><span class="sw"></span><span class="fname">${f.label}</span>${f.live?'<span class="pulse" title="Claude is working in a session here"></span>':''}<span class="count">${ss.length}</span></button>${memBtn(f)}</div>
       ${isOpen?`<ul class="tf-list">${ss.map(treeItem).join('')}</ul>`:''}</div>`}).join('')
     ||`<p class="blank">${q?`No sessions match “${esc(q)}”.`:'No sessions yet. Start one in the terminal with <code>claude</code>.'}</p>`;
   $('treeTitle').textContent=q?`${plural(found,'match')}`:'Folders';
@@ -69,7 +69,7 @@ function renderTree(){
 }
 function treeItem(s){const need=needs(s);
   return `<li><a class="ts" href="#${esc(s.id)}" data-id="${esc(s.id)}" title="${esc(s.title)} · ${plural(s.prompts,'message')} · last active ${esc(new Date(s.mtime).toLocaleString())}"${s.id===cur?' aria-current="page"':''}>
-    <span class="t">${esc(s.title)}</span>${s.auto?`<span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isLive(s)?'<span class="pulse" title="Active now"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
+    <span class="t">${esc(s.title)}</span>${s.auto?`<span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isWorking(s)?'<span class="pulse" title="Claude is working"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
 function saveFolders(){store.set('openFolders',JSON.stringify([...openFolders]));renderTree()}
 function toggleFolder(p,force){(force??!openFolders.has(p))?openFolders.add(p):openFolders.delete(p);saveFolders()}
 function revealFolder(p){if(p&&!openFolders.has(p))toggleFolder(p,true);else renderTree();
@@ -79,7 +79,7 @@ function revealFolder(p){if(p&&!openFolders.has(p))toggleFolder(p,true);else ren
 // In a background tab it keeps checking only if notifications are on.
 setInterval(async()=>{
   if(document.hidden&&store.get('notifyDone')!=='1'&&store.get('notifyNeeds')!=='1')return;
-  try{all=await getJSON('/api/sessions')}catch{return}
+  try{all=await getJSON('/api/sessions',15e3)}catch{return}
   if(sig()!==lastSig)renderAll();
   checkNotify();
 },5000);

@@ -39,12 +39,14 @@ const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String
 // What the session is doing, judged from its last message:
 // done = Claude finished its answer, question / plan = Claude is waiting for your answer or approval,
 // tool = a tool is running (or Claude Code is waiting for your permission to run it), working = Claude is thinking
+// Claude Code writes a "turn_duration" line the moment a turn ends, and every reply line says how it stopped:
+// "tool_use" (more is coming, also on text written between tool calls) or "end_turn" (that was the answer).
 function stateOf(last) {
-  if (!last) return 'done';
+  if (!last || last.type === 'system') return 'done'; // the turn_duration line: the turn is over
   if (last.type === 'assistant') {
     const c = last.message?.content, b = Array.isArray(c) ? c.filter(x => x?.type === 'tool_use').at(-1) : null;
-    if (last.message?.stop_reason === 'tool_use' || b) return b?.name === 'AskUserQuestion' ? 'question' : b?.name === 'ExitPlanMode' ? 'plan' : 'tool';
-    return 'done';
+    if (b) return b.name === 'AskUserQuestion' ? 'question' : b.name === 'ExitPlanMode' ? 'plan' : 'tool';
+    return last.message?.stop_reason === 'tool_use' ? 'working' : 'done';
   }
   const c = last.message?.content, t = typeof c === 'string' ? c : Array.isArray(c) ? (c.find(x => x?.type === 'text')?.text || '') : '';
   return /^\s*\[Request interrupted/.test(t) || /<local-command-stdout>/.test(t) ? 'done' : 'working';
@@ -69,7 +71,7 @@ function summarize(file, mtime) {
     if (!info.started && j.timestamp) info.started = j.timestamp;
     if (j.type === 'ai-title') info.title = String(j.aiTitle || '');
     if (j.type === 'custom-title') info.custom = String(j.customTitle || '');
-    if (j.type === 'user' || j.type === 'assistant') last = j;
+    if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) last = j;
     const ts = Date.parse(j.timestamp) || 0;
     if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') {
       info.model = j.message.model;
@@ -125,13 +127,31 @@ function find(id) {
 }
 
 // Only the line types the page shows; skips large internal lines such as api-request-blob
-async function readLines(file) {
+const SHOWN = new Set(['user', 'assistant', 'attachment']);
+function parseShown(text) {
   const lines = [];
-  for (const l of (await fs.promises.readFile(file, 'utf8')).split('\n')) {
+  for (const l of text.split('\n')) {
     if (!l) continue;
-    try { const j = JSON.parse(l); if (j && ['user', 'assistant', 'attachment'].includes(j.type)) lines.push(j); } catch {}
+    try { const j = JSON.parse(l); if (j && SHOWN.has(j.type)) lines.push(j); } catch {}
   }
   return lines;
+}
+async function readLines(file) { return parseShown(await fs.promises.readFile(file, 'utf8')); }
+// A whole session, plus "next": the byte where its last complete line ends. Live updates ask for what comes after it,
+// so a growing session costs a few KB per update instead of the whole file (which can be tens of MB).
+async function readSession(file) {
+  const b = await fs.promises.readFile(file), end = b.lastIndexOf(10) + 1;
+  return { lines: parseShown(b.toString('utf8', 0, end)), next: end };
+}
+// Only the complete lines added after byte "from". null when the file got shorter (rewritten): then start over.
+function readNewLines(file, from) {
+  const fd = fs.openSync(file, 'r');
+  try {
+    const size = fs.fstatSync(fd).size; if (from > size) return null;
+    const b = Buffer.alloc(size - from); fs.readSync(fd, b, 0, b.length, from);
+    const end = b.lastIndexOf(10) + 1; // a line still being written waits for the next update
+    return { lines: parseShown(b.toString('utf8', 0, end)), next: from + end };
+  } finally { fs.closeSync(fd); }
 }
 
 // Subagents keep their own transcript next to the session: <project>/<session id>/subagents/agent-<id>.jsonl (+ .meta.json)
@@ -170,4 +190,4 @@ function usageTotals() {
   return { days, projects: Object.values(projects) };
 }
 
-module.exports = { sessions, find, readLines, subagents, subagentFile, usageTotals, projectDirs, decodeProject };
+module.exports = { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, usageTotals, projectDirs, decodeProject };

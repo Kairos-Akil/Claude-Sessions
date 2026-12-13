@@ -2,8 +2,8 @@
 // It never writes, deletes or runs anything: it only reads files under ~/.claude (plus CLAUDE.md files).
 // This file starts the server, checks every request and routes it; the work happens in server/*.cjs.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
-const { HOME, expand, tilde } = require('./server/paths.cjs');
-const { sessions, find, readLines, subagents, subagentFile, usageTotals } = require('./server/sessions.cjs');
+const { HOME, CLAUDE, expand, tilde } = require('./server/paths.cjs');
+const { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, usageTotals } = require('./server/sessions.cjs');
 const { readable, configGroups, claudeDir, beforeAfter } = require('./server/setup.cjs');
 
 const PORT = Number(process.env.CLAUDE_SESSIONS_PORT) || 4567; // change it with CLAUDE_SESSIONS_PORT=… (startServer.sh reads it too)
@@ -27,7 +27,7 @@ const ORIGINS = new Set([...HOSTS].map(h => `http://${h}`));
 
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in public/js/core.js.
-const UI_VERSION = '8';
+const UI_VERSION = '10';
 
 // The browser may only run this page's own script files, load its own styles and fonts, and talk to this server.
 // Transcripts contain text from websites and tools; this is a second line of defence behind the page's HTML escaping.
@@ -75,11 +75,18 @@ async function handle(req, res) {
   const session = () => { const s = find(u.searchParams.get('id')); if (!s) throw new HttpError(404, 'Session not found'); return s; };
 
   switch (u.pathname) {
-    case '/api/ping': return send(res, 200, { ok: true }); // lets startServer.sh check that the server on this port is ours
+    case '/api/ping': return send(res, 200, { ok: true, claude: tilde(CLAUDE) }); // startServer.sh checks the server is ours; About shows the folder
     case '/api/sessions': return send(res, 200, sessions());
     case '/api/usage': return send(res, 200, usageTotals());
-    case '/api/stat': { const s = session(); return send(res, 200, { size: s.size, mtime: s.mtime }); } // polled while a session is open
-    case '/api/session': { const s = session(); return send(res, 200, { ...s, subagents: subagents(s), lines: await readLines(s.file) }); }
+    // Not called "stat": ad and tracker blockers (uBlock Origin, DuckDuckGo, Brave) block addresses like /api/stat
+    case '/api/latest': { const s = session(); return send(res, 200, { size: s.size, mtime: s.mtime, state: s.state }); } // polled while a session is open
+    case '/api/session': { const s = session(); return send(res, 200, { ...s, subagents: subagents(s), ...await readSession(s.file) }); }
+    case '/api/new': { // what a session added after byte "from" (live updates while it's open)
+      const s = session(), from = Number(u.searchParams.get('from'));
+      if (!Number.isSafeInteger(from) || from < 0) throw new HttpError(400, 'Invalid position');
+      const r = readNewLines(s.file, from);
+      return send(res, 200, r ? { ...s, subagents: subagents(s), ...r } : { reset: true });
+    }
     case '/api/subagent': { // one subagent's own transcript
       const s = session(), a = u.searchParams.get('agent') || '', f = subagentFile(s, a);
       if (!f) throw new HttpError(400, 'Invalid subagent id');
@@ -91,7 +98,6 @@ async function handle(req, res) {
       if (!r) throw new HttpError(404, 'This session saved no original of that file');
       return send(res, 200, r);
     }
-    case '/api/readme': return send(res, 200, { content: fs.readFileSync(path.join(__dirname, 'README.md'), 'utf8') }); // About this app
     case '/api/claude-dir': return send(res, 200, claudeDir());
     case '/api/config': return send(res, 200, configGroups(u.searchParams.get('cwd') ? expand(u.searchParams.get('cwd')) : ''));
     case '/api/file': { // read one settings, CLAUDE.md, memory, skill, command or plan file
@@ -104,7 +110,21 @@ async function handle(req, res) {
   throw new HttpError(404, 'Not found');
 }
 
+// CLAUDE_SESSIONS_DEBUG=1 ./startServer.sh writes every API request to server.log: when it came in, and whether and how
+// fast it was answered (or "no answer" when the browser gave up on it first). For finding out why a page doesn't update.
+const DEBUG = process.env.CLAUDE_SESSIONS_DEBUG === '1';
+let reqNo = 0;
+function debugLog(req, res) {
+  const n = ++reqNo, t0 = Date.now(), what = `#${n} ${req.url.replace(/[?&]?(id|path)=[^&]*/g, '').slice(0, 100)}`;
+  const ua = /Firefox/.test(req.headers['user-agent'] || '') ? 'firefox' : /Chrome/.test(req.headers['user-agent'] || '') ? 'chrome' : 'other';
+  console.log(`${new Date(t0).toISOString().slice(11, 23)} → ${what} (${ua}, connection ${req.socket.remotePort})`);
+  let done = false;
+  res.on('finish', () => { done = true; console.log(`${new Date().toISOString().slice(11, 23)} ← ${what} ${res.statusCode} in ${Date.now() - t0} ms`); });
+  res.on('close', () => { if (!done) console.log(`${new Date().toISOString().slice(11, 23)} ✕ ${what} no answer (closed after ${Date.now() - t0} ms)`); });
+}
+
 http.createServer(async (req, res) => {
+  if (DEBUG && req.url.startsWith('/api/')) debugLog(req, res);
   try { await handle(req, res); }
   catch (e) {
     if (!(e instanceof HttpError)) console.error(e); // details go to server.log, not to the page
@@ -116,4 +136,4 @@ http.createServer(async (req, res) => {
   console.error(`Port ${PORT} is already in use. ./startServer.sh stops an older Claude Sessions server by itself;\n` +
     `if another program uses the port, start this one on another: CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`);
   process.exit(1);
-}).listen(PORT, '127.0.0.1', () => console.log(`Claude Sessions on http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Claude Sessions on http://localhost:${PORT}${DEBUG ? ' (debug log on)' : ''}`));

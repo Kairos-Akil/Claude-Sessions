@@ -2,7 +2,7 @@
 let session={},lines=[],curSize=0,view=0;
 function setMeta(s){Object.assign(session,s);const m=session,bits=[];
   if(m.auto)bits.push(`<span class="auto" title="${AUTO_TIP}">Automatic</span>`);
-  if(isLive(m))bits.push('<span class="live">Active now</span>');
+  if(isWorking(m))bits.push('<span class="live">Working now</span>');
   if(m.started)bits.push(`Started <b>${esc(when(Date.parse(m.started)))}</b>`);
   bits.push(`Last active <b>${esc(ago(m.mtime))}</b>`);
   if(m.started)bits.push(`<b>${dur(m.mtime-Date.parse(m.started))}</b> long`);
@@ -14,12 +14,28 @@ function setMeta(s){Object.assign(session,s);const m=session,bits=[];
 const positions=(()=>{try{return JSON.parse(store.get('positions')||'{}')}catch{return{}}})();
 let posReady=false; // false while a session is being opened, so the opening scroll doesn't overwrite the saved spot
 function savePos(id,n){delete positions[id];if(n>1)positions[id]=n;const k=Object.keys(positions);if(k.length>300)delete positions[k[0]];store.set('positions',JSON.stringify(positions))}
+// A message that's still being answered: instead of the conversation just stopping, say what Claude is doing right now,
+// with the time so far. It turns into "Worked for …" once Claude is done, or once the session goes quiet (a closed terminal).
+const WAITING={question:'Waiting for your answer',plan:'Waiting for you to approve the plan'};
+let runTimer=0;
+function showRunning(s){
+  clearInterval(runTimer);$('running')?.remove();
+  const h=mainR.hist;if(!h.turnStart)return;
+  const st=s.state||'working';
+  // done: Claude Code marked the turn as finished. Not live: the session went quiet without finishing (a closed terminal).
+  if(!WAITING[st]&&(st==='done'||!isLive(s))){R=mainR;endTurn();return}
+  const d=mainR.col.appendChild(el('div','running'));d.id='running';d.setAttribute('role','status');d.dataset.act='latest';d.title='Go to the end';
+  if(WAITING[st]){d.innerHTML=`<span class="dot"></span><span>${WAITING[st]}</span>`;return}
+  const say=st==='tool'?'Running a tool or waiting for your permission':'Claude is working';
+  const tick=()=>{d.innerHTML=`<span class="dot"></span><span>${say} · <b>${dur(Date.now()-h.turnStart)}</b></span>`};
+  tick();runTimer=setInterval(tick,1000);
+}
 async function openS(id,msg=0){
-  const v=++view;posReady=false;
+  const v=++view;posReady=false;clearInterval(runTimer);
   let s;try{s=await getJSON('/api/session?id='+encodeURIComponent(id))}
   catch(e){if(v===view){showHome();$('home').querySelector('.home-in').insertAdjacentHTML('afterbegin',`<p class="note err">Couldn't open this session: ${esc(e.message)}</p>`)}return}
   if(v!==view)return;
-  cur=s.id;curSize=s.size;session={};lines=s.lines;
+  cur=s.id;curSize=s.next;session={};lines=s.lines;
   agentByTool=new Map((s.subagents||[]).filter(a=>a.toolUseId).map(a=>[a.toolUseId,a.agentId]));
   showView('rview');document.body.classList.remove('m-side');$('chat').scrollTop=0;
   const fp=tilde(folderOf(s));
@@ -27,14 +43,15 @@ async function openS(id,msg=0){
   $('rtitle').textContent=s.title;document.title=s.title+' · Claude Sessions';
   $('col').innerHTML='';$('strip').innerHTML='';mainR=R={col:$('col'),hist:newHist(),main:true};stick=false;
   drawLines(lines);
-  if(!isLive(s))endTurn(); // otherwise the turn may still be going in a terminal
+  showRunning(s); // the last message may still be going in a terminal
   setMeta(s);renderRail();updStrip();
   if(!s.cwd)put(el('div','note err',"This session's folder no longer exists, so it can't be resumed from there."));
   revealFolder(folderOf(s));
   // Where to start: a message from the link (#id/m12), else where you left off (Settings), else an active session at
   // the end to follow along, else the beginning
-  const c=$('chat'),target=msg||(store.get('resume')!=='0'&&!isLive(s)?positions[s.id]||0:0),p=mainR.hist.prompts[target-1];
-  if(target>1&&p)p.el.scrollIntoView({block:'start'});else if(isLive(s)){c.scrollTop=c.scrollHeight;stick=true}else c.scrollTop=0;
+  // While Claude is working, always the end, following along (a remembered spot further up would hide what's happening)
+  const c=$('chat'),working=isWorking(s),target=working?0:msg||(store.get('resume')!=='0'&&!isLive(s)?positions[s.id]||0:0),p=mainR.hist.prompts[target-1];
+  if(target>1&&p)p.el.scrollIntoView({block:'start'});else if(working||isLive(s)){c.scrollTop=c.scrollHeight;stick=true}else c.scrollTop=0;
   posReady=true;curTick=-2;onChatScroll();
 }
 // The address bar holds the open view: #usage, #setup, #about, or a session (#id) and the message you're at (#id/m12).
@@ -49,16 +66,25 @@ function route(){
 }
 window.addEventListener('hashchange',route);
 
-// While a session is open, check every few seconds whether its file grew (you're using it in a terminal) and draw the new part
-setInterval(async()=>{
-  if(!cur||document.hidden)return;
-  const v=view,id=cur;let st;try{st=await getJSON('/api/stat?id='+encodeURIComponent(id))}catch{return}
+// While a session is open, check every few seconds whether its file grew (you're using it in a terminal) and draw the new
+// part; right away too when you come back to the tab. Never two checks at once, and each gives up after 10 seconds,
+// so one lost request can't hold up the next ones.
+let polling=false;
+async function poll(){
+  if(!cur||document.hidden||polling)return;
+  polling=true;try{await pollOnce()}finally{polling=false}
+}
+async function pollOnce(){
+  const v=view,id=cur;let st;try{st=await getJSON('/api/latest?id='+encodeURIComponent(id),10e3)}catch{return}
   if(v!==view)return;
-  if(st.size===curSize)return setMeta(st);
-  let s;try{s=await getJSON('/api/session?id='+encodeURIComponent(id))}catch{return}
+  if(st.size===curSize){setMeta(st);return showRunning(session)}
+  // Only what was added since the last update (curSize: the byte the page has read up to)
+  let s;try{s=await getJSON(`/api/new?id=${encodeURIComponent(id)}&from=${curSize}`,10e3)}catch{return}
   if(v!==view)return;
-  curSize=s.size;lines=s.lines;agentByTool=new Map((s.subagents||[]).filter(a=>a.toolUseId).map(a=>[a.toolUseId,a.agentId]));
-  R=mainR;drawLines(lines);setMeta(s);renderRail();updStrip();
+  if(s.reset)return openS(id); // the file was rewritten: open it fresh
+  curSize=s.next;lines.push(...s.lines);agentByTool=new Map((s.subagents||[]).filter(a=>a.toolUseId).map(a=>[a.toolUseId,a.agentId]));
+  clearInterval(runTimer);$('running')?.remove();R=mainR;drawLines(lines);setMeta(s);showRunning(s);renderRail();updStrip();
   if(stick)$('chat').scrollTop=$('chat').scrollHeight;else $('jump').classList.remove('hidden');
-},3000);
+}
+setInterval(poll,3000);document.addEventListener('visibilitychange',poll);
 

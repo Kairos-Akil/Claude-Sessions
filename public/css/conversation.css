@@ -123,7 +123,6 @@ body.mode-full .ctxi{display:block}
 /* Answers only: hide Claude's work and its in-between messages; keep its final answer to each of your messages
    (and, while a session is still going, its latest message) */
 body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .sysline,body.mode-answers .think,body.mode-answers .card.agent,body.mode-answers .reply:not(.final):not(.latest){display:none}
-.modehint{flex-basis:100%;font-size:var(--fs-xs);color:var(--muted);margin:-.1rem 0 0}
 .think{border-left:2px solid var(--ctx);padding:0 0 0 .9rem;color:var(--muted);font:italic var(--fs-base)/1.65 var(--serif)}
 .steps .think{margin:.35rem .85rem .35rem 2.2rem}
 .label{display:block;font:600 var(--fs-2xs) var(--sans);font-style:normal;color:var(--ctx);margin-bottom:.1rem}
@@ -142,6 +141,14 @@ body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .sysline,body.m
 .turn{display:flex;align-items:center;gap:.9rem;font-size:var(--fs-xs);color:var(--muted);margin:.3rem 0}
 .turn::before,.turn::after{content:'';flex:1;border-top:1px solid var(--rule)}
 .turn b{color:var(--ink-2);font-weight:600}
+/* the last message is still being answered: a small pill at the end of the conversation that stays in view (sticky)
+   while you scroll up, so you always see that Claude is working. A click goes to the end. */
+.running{position:sticky;bottom:1rem;z-index:3;align-self:center;display:flex;align-items:center;gap:.5rem;margin:.6rem 0;
+  font-size:var(--fs-xs);color:var(--ink-2);background:var(--raise);border:1px solid var(--rule-2);border-radius:999px;
+  padding:.4rem .9rem;box-shadow:var(--shadow);cursor:pointer}
+.running:hover{border-color:var(--muted)}
+.running b{color:var(--ink);font-weight:600}
+.running .dot{width:.45rem;height:.45rem;border-radius:50%;background:var(--clay);animation:pulse 1.4s ease-in-out infinite;flex:none}
 .note{font-size:var(--fs-sm);color:var(--muted)}
 .note.err{color:var(--err)}
 

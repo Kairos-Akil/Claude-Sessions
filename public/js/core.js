@@ -1,9 +1,9 @@
 /* ---------- Basics ---------- */
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
-const UI_VERSION='8';
+const UI_VERSION='10';
 // Every API call carries the key (see KEY below); without it the server refuses, and the page explains how to open it
-async function getJSON(url){const r=await fetch(url,{headers:{'X-Key':KEY}});
+async function getJSON(url,ms=0){const r=await fetch(url,{headers:{'X-Key':KEY},signal:ms?AbortSignal.timeout(ms):undefined}); // ms: give up after that long
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();
   if(r.status===401)needKey();
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`Server answered ${r.status}`);return j}
@@ -69,6 +69,7 @@ const folderOf=s=>s.cwd||s.project;
 const baseName=p=>{const t=tilde(p);return t==='~'?'Home':t.split('/').filter(Boolean).pop()||t};
 const LIVE_MS=90e3; // a session file written to this recently is probably open in a terminal
 const isLive=s=>Date.now()-s.mtime<LIVE_MS;
+const isWorking=s=>isLive(s)&&(s.state==='working'||s.state==='tool'); // what the green dot means: Claude is busy right now
 function tally(n){const cap=40;return `<span class="tally" aria-hidden="true">${'<i></i>'.repeat(Math.min(n,cap))}${n>cap?`<i class="more">+${n-cap}</i>`:''}</span>`}
 const ICON_TERM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg>';
 const ICON_MEM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7z"/></svg>';

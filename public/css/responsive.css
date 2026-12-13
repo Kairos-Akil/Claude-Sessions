@@ -26,6 +26,7 @@
   .viewer{padding:1rem}
   .dnav{flex-direction:row;flex-wrap:wrap}.dnav button{width:auto}
   .sbody{padding-left:.85rem}
+  .ab-hero{flex-direction:column;align-items:flex-start}.ab-legend,.ab-three{grid-template-columns:1fr}.ab-legend dt{margin-top:.4rem}.ab-keys{grid-template-columns:auto 1fr}
   .stable td:first-child{white-space:normal}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
