@@ -114,7 +114,7 @@ function toggleRail(){
 function jumpToStep(id){
   const hit=mainR?.hist.steps.get(id);if(!hit)return;
   if(document.body.classList.contains('mode-answers'))setMode('normal'); // tool calls are hidden there
-  const target=hit.card||hit.agent||hit.s;if(hit.g)hit.g.open=true;if(hit.s)hit.s.open=true;
+  const target=hit.card||hit.agent||hit.s;if(hit.g)hit.g.open=true;if(hit.s)hit.s.open=true;if(hit.agent)hit.agent.open=true;
   target.scrollIntoView({block:'center',behavior:smooth()});target.classList.remove('flash');void target.offsetWidth;target.classList.add('flash');
   if(!wide())document.body.classList.remove('rail-open');
 }

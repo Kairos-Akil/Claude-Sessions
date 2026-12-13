@@ -118,8 +118,8 @@ function addTool(b){
   if((b.name==='Agent'||b.name==='Task')&&typeof i.prompt==='string'){
     R.hist.group=null;
     const id=R.main&&b.id?agentByTool.get(b.id):'',bg=String(i.run_in_background)==='true';
-    const d=put(el('div','card agent',`<div class="card-h"><span>Subagent</span><span class="a-status">${bg?'started in the background':'working…'}</span></div>
-      <div class="a-title">${esc(i.description||'Subagent')}</div>
+    const d=put(el('details','card agent',`<summary><span class="chev"></span><span class="a-head"><span class="card-h"><span>Subagent</span><span class="a-status">${bg?'started in the background':'working…'}</span></span>
+      <span class="a-title">${esc(i.description||'Subagent')}</span></span></summary>
       <div class="a-meta">${esc([i.subagent_type,i.model&&`model ${i.model}`,bg&&'runs in the background'].filter(Boolean).join(' · '))}</div>
       <details class="a-fold"><summary><span class="chev"></span>Task Claude gave it</summary><div class="md">${md(i.prompt)}</div></details>
       <details class="a-fold a-report hidden"><summary><span class="chev"></span>Report<span class="count"></span></summary><div class="md"></div></details>

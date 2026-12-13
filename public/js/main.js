@@ -69,4 +69,10 @@ document.addEventListener('keydown',e=>{
   else if(k==='s')openSetup();
 });
 
+// Opened straight into a session (reload, a link): show the session view with "Loading…" right away. Otherwise the
+// overview would be drawn first and flash while the session is fetched.
+if(/^#[0-9a-f]{8}-[0-9a-f-]{27}/i.test(location.hash)){
+  $('home').classList.add('hidden');$('rview').classList.remove('hidden');$('homeBtn').setAttribute('aria-current','false');
+  $('stripWrap').classList.add('hidden');$('col').innerHTML='<p class="note">Loading session…</p>';
+}
 load().then(route);

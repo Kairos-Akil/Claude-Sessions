@@ -92,11 +92,18 @@ pre hr{border:0;border-top:1px dashed var(--rule-2);margin:.4rem 0}
 .card .ans:empty{display:none}
 .card .md{font:1rem/1.65 var(--serif)}
 /* Subagent: delegated work, in Anthropic's blue (decisions for you are clay) */
-.card.agent{border-left-color:var(--sky)}
+.card.agent{border-left-color:var(--sky);padding:0}
+.card.agent>summary{display:flex;gap:.6rem;align-items:flex-start;padding:.75rem 1rem;border-radius:var(--r)}
+.card.agent>summary:hover{background:var(--hover)}
+.card.agent>summary>.chev{margin-top:.25rem}
+.card.agent[open]>summary{padding-bottom:.2rem}
+.a-head{flex:1;min-width:0;display:flex;flex-direction:column}
+.card.agent>:not(summary){margin-left:1rem;margin-right:1rem}
+.card.agent>:last-child{margin-bottom:.75rem}
 .card.agent .card-h{display:flex;justify-content:space-between;gap:1rem;color:var(--sky-ink)}
 .a-status{font-weight:500;color:var(--muted);text-align:right}
 .a-title{font-weight:600;font-size:var(--fs-base);color:var(--ink)}
-.a-meta{font-size:var(--fs-xs);color:var(--muted);margin:.1rem 0 .55rem}
+.a-meta{font-size:var(--fs-xs);color:var(--muted);margin:0 0 .55rem 2.35rem}
 .a-meta:empty{display:none}
 .a-fold{border-top:1px solid var(--rule);margin:0 -1rem;padding:0 1rem}
 .a-fold>summary{display:flex;align-items:center;gap:.5rem;padding:.45rem 0;font:600 var(--fs-sm) var(--sans);color:var(--ink-2)}
@@ -105,6 +112,9 @@ pre hr{border:0;border-top:1px dashed var(--rule-2);margin:.4rem 0}
 .a-notes{border-top:1px solid var(--rule);margin:0 -1rem;padding:.35rem 1rem 0}
 .a-notes:empty{display:none}
 .card.agent>.btn{margin-top:.6rem}
+/* sections inside the open card run edge to edge (their divider lines too); the meta line lines up under the title */
+.card.agent>.a-fold,.card.agent>.a-notes{margin-left:0;margin-right:0}
+.card.agent>.a-meta{margin:0 1rem .55rem 2.35rem}
 
 /* Thinking, hidden context and injected text only show in Verbose; Summary hides tool calls too */
 /* Normal shows thinking and Claude Code's grey notes; only Full context adds the context Claude received (.ctxi) */
