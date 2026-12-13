@@ -23,7 +23,7 @@
   --serif:'Source Serif 4',Georgia,serif; --sans:'Instrument Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,monospace;
   --col:46rem; --r:.7rem;
   --shadow:0 1px 2px rgb(20 20 19 / .06),0 4px 16px rgb(20 20 19 / .06);
-  --btn-bg:var(--clay-ink); --btn-fg:#fff; --set-c:#3F6F9E;
+  --btn-bg:var(--clay-ink); --btn-fg:#fff; --sky:#6A9BCC; --sky-ink:#3F6F9E; --set-c:var(--sky-ink); /* sky: Anthropic's blue */
   /* One type scale for all small text (headings keep their own sizes), and one set of corner radii */
   --fs-2xs:.6875rem; --fs-xs:.75rem; --fs-sm:.8125rem; --fs-md:.875rem; --fs-base:.9375rem;
   --r-xs:.3rem; --r-sm:.5rem; --r-lg:1rem; /* chips · controls · (--r: cards) · panels and dialogs */
@@ -39,7 +39,7 @@
   --ok:#A1BA7E; --err:#EF8C7C; --ctx:#DB8DAD; --mem:#DCB066;
   --fc-s:32%; --fc-l:64%;
   --shadow:0 1px 2px rgb(0 0 0 / .4),0 4px 16px rgb(0 0 0 / .3);
-  --btn-bg:var(--clay); --btn-fg:#1F1E1D; --set-c:#8DB4DD; --chart:#D0714F;
+  --btn-bg:var(--clay); --btn-fg:#1F1E1D; --sky-ink:#8DB4DD; --set-c:var(--sky-ink); --chart:#D0714F;
   --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
   color-scheme:dark;
 }
@@ -83,6 +83,8 @@ svg{flex:none}
 .live{font:600 var(--fs-2xs)/1 var(--sans);color:var(--ok);display:inline-flex;align-items:center;gap:.35rem;white-space:nowrap}
 .live::before,.pulse{content:'';width:.45rem;height:.45rem;border-radius:50%;background:var(--ok);animation:pulse 1.6s ease-in-out infinite;flex:none}
 @keyframes pulse{50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.busy svg{animation:spin .8s linear infinite} /* a button whose action is still running */
 /* One tick per message you sent, grouped in fives like a tally */
 .tally{display:flex;gap:.12rem;height:.7rem;align-items:stretch}
 .tally i{width:.12rem;background:var(--fc,var(--ink));border-radius:1px;opacity:.85}

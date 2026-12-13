@@ -1,9 +1,9 @@
 /* ---------- View modes ---------- */
 // Three views of the same transcript. The line next to the switch always says what you're looking at.
 const MODES=['answers','normal','full'];
-const MODE_HINT={answers:'Your messages and Claude\'s final answer to each.',
-  normal:'Everything Claude did and said. Tool calls are folded; click one to open it.',
-  full:'Also what Claude received that you normally don\'t see: system prompt, CLAUDE.md, reminders and its thinking.'};
+const MODE_HINT={answers:'Your messages, Claude\'s final answer to each, and where you interrupted it.',
+  normal:'Everything Claude did, said and thought, and Claude Code\'s own notes to it (grey). Tool calls are folded.',
+  full:'Also the context Claude received that you never see: system prompt, CLAUDE.md files, skills list, hook output.'};
 function setMode(m){
   m={summary:'answers',verbose:'full'}[m]||m; // names used by an earlier version of this page
   if(!MODES.includes(m))m='normal';

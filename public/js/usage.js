@@ -6,8 +6,9 @@ async function showUsage(){
   if(!usageData)$('usage').innerHTML='<div class="home-in"><p class="note">Adding up your usage…</p></div>';
   await loadUsage();
 }
-async function loadUsage(){
-  try{usageData=await getJSON('/api/usage');usageAt=Date.now()}
+async function loadUsage(minMs=0){
+  const t0=Date.now();
+  try{usageData=await getJSON('/api/usage');usageAt=Date.now();if(Date.now()-t0<minMs)await new Promise(r=>setTimeout(r,minMs-(Date.now()-t0)))}
   catch(e){$('usage').innerHTML=`<div class="home-in"><p class="note err">Couldn't load your usage: ${esc(e.message)}</p></div>`;return}
   if(!$('usage').classList.contains('hidden'))renderUsage();
 }
@@ -46,7 +47,7 @@ function renderUsage(){
     <div class="u-top"><h1>Usage</h1>
       <div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['all','All time']].map(([k,l])=>`<button data-period="${k}" aria-pressed="${k===P}">${l}</button>`).join('')}</div>
       <button class="btn" data-act="usage-refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/></svg>Refresh</button>
-      <span class="u-upd">Updated ${esc(clock(usageAt))}</span></div>
+      <span class="u-upd">Updated ${esc(new Date(usageAt).toLocaleTimeString())}</span></div>
     <p class="usum">${label} you sent <b>${total.prompts.toLocaleString()}</b> message${total.prompts===1?'':'s'} in <b>${sessions}</b> session${sessions===1?'':'s'}. Claude replied <b>${total.replies.toLocaleString()}</b> times, wrote <b>${tok(total.out)}</b> tokens and read <b>${tok(total.read)}</b>.</p>
     <p class="unote">"Read" is so much bigger because Claude re-reads the whole conversation (from a cache) for every reply. Your plan's limits are not stored on your computer, so they can't be shown here.</p>
     <div class="ucard"><h2>Your messages ${weekly?'per week':'per day'}</h2><p>Hover a bar for that ${weekly?'week':'day'}'s numbers.</p>
@@ -59,3 +60,5 @@ function renderUsage(){
     <div class="ucard"><h2>Projects</h2><p>Your messages per folder.</p>${hbars(projects,'messages')}</div>
   </div>`;
 }
+// Refresh button: the arrow spins while the numbers load, then the "Updated" time lights up briefly
+async function refreshUsage(btn){btn.classList.add('busy');btn.disabled=true;await loadUsage(600);$('usage').querySelector('.u-upd')?.classList.add('fresh')}

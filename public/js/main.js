@@ -32,7 +32,7 @@ function act(t,e){
   else if(a==='tl'){jumpTo(+t.dataset.i);if(!wide())document.body.classList.remove('rail-open')}
   else if(a==='image'){const img=t.querySelector('img');if(img)openModal(t.dataset.cap||'Image','',`<img class="bigimg" src="${esc(img.getAttribute('src'))}" alt="${esc(t.dataset.cap||'')}">${t.dataset.id&&mainR?.hist.steps.has(t.dataset.id)?`<p><button class="btn small" data-act="jump" data-id="${esc(t.dataset.id)}">Show in conversation</button></p>`:''}`)}
   else if(a==='usage'){if(location.hash!=='#usage')location.hash='usage';else showUsage()}
-  else if(a==='usage-refresh')loadUsage();
+  else if(a==='usage-refresh')refreshUsage(t);
   else if(a==='settings')showSettings();
   else if(a==='subagent'&&t.dataset.agent)showSubagent(t.dataset.agent);
 }

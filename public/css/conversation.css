@@ -91,19 +91,40 @@ pre hr{border:0;border-top:1px dashed var(--rule-2);margin:.4rem 0}
 .card .ans{border-top:1px solid var(--rule);padding-top:.5rem;margin-top:.4rem;white-space:pre-wrap;color:var(--ink)}
 .card .ans:empty{display:none}
 .card .md{font:1rem/1.65 var(--serif)}
+/* Subagent: delegated work, in Anthropic's blue (decisions for you are clay) */
+.card.agent{border-left-color:var(--sky)}
+.card.agent .card-h{display:flex;justify-content:space-between;gap:1rem;color:var(--sky-ink)}
+.a-status{font-weight:500;color:var(--muted);text-align:right}
+.a-title{font-weight:600;font-size:var(--fs-base);color:var(--ink)}
+.a-meta{font-size:var(--fs-xs);color:var(--muted);margin:.1rem 0 .55rem}
+.a-meta:empty{display:none}
+.a-fold{border-top:1px solid var(--rule);margin:0 -1rem;padding:0 1rem}
+.a-fold>summary{display:flex;align-items:center;gap:.5rem;padding:.45rem 0;font:600 var(--fs-sm) var(--sans);color:var(--ink-2)}
+.a-fold>summary .count{margin-left:auto}
+.a-fold .md{padding:.1rem 0 .7rem;max-height:32rem;overflow:auto}
+.a-notes{border-top:1px solid var(--rule);margin:0 -1rem;padding:.35rem 1rem 0}
+.a-notes:empty{display:none}
+.card.agent>.btn{margin-top:.6rem}
 
 /* Thinking, hidden context and injected text only show in Verbose; Summary hides tool calls too */
-.think,.sysmsg,.ctxi{display:none}
-body.mode-full .think,body.mode-full .sysmsg,body.mode-full .ctxi{display:block}
+/* Normal shows thinking and Claude Code's grey notes; only Full context adds the context Claude received (.ctxi) */
+.ctxi{display:none}
+body.mode-full .ctxi{display:block}
 /* Answers only: hide Claude's work and its in-between messages; keep its final answer to each of your messages
    (and, while a session is still going, its latest message) */
-body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .reply:not(.final):not(.latest){display:none}
+body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .sysline,body.mode-answers .think,body.mode-answers .card.agent,body.mode-answers .reply:not(.final):not(.latest){display:none}
 .modehint{flex-basis:100%;font-size:var(--fs-xs);color:var(--muted);margin:-.1rem 0 0}
 .think{border-left:2px solid var(--ctx);padding:0 0 0 .9rem;color:var(--muted);font:italic var(--fs-base)/1.65 var(--serif)}
 .steps .think{margin:.35rem .85rem .35rem 2.2rem}
 .label{display:block;font:600 var(--fs-2xs) var(--sans);font-style:normal;color:var(--ctx);margin-bottom:.1rem}
-.sysmsg{font:var(--fs-xs)/1.6 var(--mono);color:var(--muted);border-left:2px solid var(--ctx);padding:0 0 0 .9rem;white-space:pre-wrap;word-break:break-word;max-height:18rem;overflow:auto}
-.sysmsg .label{font-family:var(--sans)}
+/* Claude Code's own notes to Claude: one quiet grey line, open it for the full text */
+.sysline{font-size:var(--fs-xs);color:var(--muted)}
+.sysline>summary{display:flex;gap:.5rem;align-items:baseline;min-width:0;padding:.1rem 0}
+.sysline>summary b{font-weight:600;white-space:nowrap}
+.sysline>summary:hover .hint{color:var(--ink-2)}
+.sysline pre{margin:.3rem 0 .2rem 1.25rem;padding-left:.75rem;border-left:2px solid var(--rule-2);font:var(--fs-xs)/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;max-height:20rem;overflow:auto}
+/* You pressed Esc: shown in every view, on your side of the conversation */
+.interrupt{align-self:flex-end;display:flex;align-items:center;gap:.4rem;font-size:var(--fs-xs);font-weight:600;color:var(--err)}
 .ctxi{font-size:var(--fs-sm);border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r)}
 .ctxi>summary{display:flex;gap:.55rem;align-items:baseline;padding:.45rem .85rem;color:var(--muted)}
 .ctxi>summary b{color:var(--ctx);font-weight:600}

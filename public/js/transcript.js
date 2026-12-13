@@ -18,7 +18,8 @@ function promptOf(m){
 // the open tool group, tool calls by id (to attach results and to jump to them), and your prompts.
 let R,mainR,agentByTool=new Map();
 // turns: one entry per exchange for the timeline: when you sent it, when Claude's last reply came, compacted just before?
-const newHist=()=>({n:0,turnStart:0,lastTs:0,group:null,steps:new Map(),prompts:[],turns:[],compacted:false});
+// agents: subagent cards by subagent id, so a report that arrives later finds its card; pending: reports that came first
+const newHist=()=>({n:0,ts:0,turnStart:0,lastTs:0,group:null,steps:new Map(),prompts:[],turns:[],compacted:false,agents:new Map(),pending:new Map()});
 const put=e=>{R.col.appendChild(e);return e};
 
 // Images in a transcript are stored inline as base64. Only real image types are turned into pictures.
@@ -36,14 +37,46 @@ function addPrompt(t,ts,imgs){
 }
 // The newest reply is marked "latest"; when the exchange ends, its last reply is marked "final" (that's what Answers only shows)
 function addReply(t){const h=R.hist;h.group=null;const d=put(el('div','reply md latest',md(t)));h.lastReply?.classList.remove('latest');h.lastReply=d}
-function addThinking(t){const d=el('div','think md','<span class="label">Thinking</span>'+md(t));(R.hist.group?.querySelector('.steps')||R.col).appendChild(d)}
-// Slash commands you ran show as a short line; their output and other injected text is hidden context
+function addThinking(t){ // shown in Normal and Full context
+  const d=el('div','think md','<span class="label">Thinking</span>'+md(t));(R.hist.group?.querySelector('.steps')||R.col).appendChild(d)}
+// Claude Code's own notes to Claude (you didn't type them): one grey line each with a readable label; open it for the
+// full text. Slash commands you ran and "[Request interrupted by user]" are things you did, so they look different.
+const firstLine=t=>String(t).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160);
+const sysLine=(label,text)=>el('details','sysline',`<summary><span class="chev"></span><b>Claude Code → Claude</b><span class="hint">${esc(label)}</span></summary><pre>${esc(text)}</pre>`);
+function sysLabel(t){let m;
+  if(m=/<task-notification>[\s\S]*?<summary>([\s\S]*?)<\/summary>/.exec(t))return firstLine(m[1]);
+  if(m=/<local-command-stdout>([\s\S]*?)<\/local-command-stdout>/.exec(t))return 'Output of your command: '+(firstLine(m[1])||'(nothing)');
+  if(m=/^\s*Base directory for this skill: (\S+)/.exec(t))return 'Skill loaded: '+m[1].split('/').filter(Boolean).pop();
+  if(/^\s*<system-reminder>/.test(t))return 'Reminder: '+firstLine(t);
+  if(m=/^\s*\[Image: ([^\]]*)\]/.exec(t))return 'Image note: '+m[1];
+  return firstLine(t)||'(empty)'}
+// A subagent's report arrives as a separate "hand-back" message; its text follows "The report follows:", indented by 2
+const handback=s=>{const i=s.indexOf('The report follows:');return (i<0?s:s.slice(i+19)).split('\n').map(l=>l.replace(/^  /,'')).join('\n').trim()};
 function addInjected(t,compact){
-  if(compact){put(el('div','turn','Conversation compacted here'));put(el('div','sysmsg','<span class="label">Summary Claude got instead of the earlier messages</span>'+esc(t)));return}
+  const h=R.hist;
+  if(compact){put(el('div','turn','Conversation compacted here'));put(sysLine('Summary Claude got instead of the earlier messages',t));return}
   const cmd=/<command-name>\s*([^<]*?)\s*<\/command-name>/.exec(t),args=/<command-args>([^<]*)<\/command-args>/.exec(t);
-  if(cmd&&cmd[1]){R.hist.group=null;put(el('div','cmd',`You ran <code>${esc(cmd[1])}</code>${args&&args[1].trim()?' '+esc(args[1].trim()):''}`));return}
-  put(el('div','sysmsg','<span class="label">Added by Claude Code</span>'+esc(t)));
+  if(cmd&&cmd[1]){h.group=null;put(el('div','cmd',`You ran <code>${esc(cmd[1])}</code>${args&&args[1].trim()?' '+esc(args[1].trim()):''}`));return}
+  const stop=/^\s*\[Request interrupted by user( for tool use)?\]/.exec(t);
+  if(stop){h.group=null;put(el('div','interrupt',`<span aria-hidden="true">■</span> You interrupted Claude${stop[1]?' while a tool was running':''}`));return}
+  const am=/<agent-message from="([^"]+)">([\s\S]*?)<\/agent-message>/.exec(t);
+  if(am){const card=h.agents.get(am[1]),text=handback(am[2]);
+    if(card)agentReport(card,text,h.ts);else h.pending.set(am[1],{text,ts:h.ts});
+    put(sysLine(card?`Report from subagent “${card.dataset.title}” arrived`:'Report from a subagent arrived',t));return}
+  const tn=/<task-notification>[\s\S]*?<task-id>([^<]*)<\/task-id>[\s\S]*?<status>([^<]*)<\/status>/.exec(t);
+  if(tn&&!/complet/i.test(tn[2])){const card=h.agents.get(tn[1].trim());if(card)agentStatus(card,tn[2].trim())}
+  put(sysLine(sysLabel(t),t));
 }
+
+// Subagents: delegated work gets its own card in Anthropic's blue, with the task Claude gave it, its report (folded,
+// filled in when the report arrives) and a way into everything it did
+const agentStatus=(d,s)=>{d.querySelector('.a-status').textContent=s};
+function agentReport(d,text,ts){
+  const f=d.querySelector('.a-report');f.classList.remove('hidden');f.querySelector('.md').innerHTML=md(text);
+  f.querySelector('.count').textContent=plural(String(text).split('\n').length,'line');
+  if(!d.finished)agentStatus(d,`finished${d.started&&ts>d.started?' · '+dur(ts-d.started):''}`);
+}
+function linkAgent(d,id){R.hist.agents.set(id,d);const p=R.hist.pending.get(id);if(p){agentReport(d,p.text,p.ts);R.hist.pending.delete(id)}}
 
 // A run of tool calls folds into one "Used N tools" line; each result is attached to the call it answers
 function group(){
@@ -82,10 +115,21 @@ function addTool(b){
     const d=put(el('div','card',`<div class="card-h">Claude's plan</div><div class="md">${md(i.plan)}</div><div class="ans"></div>`));
     if(b.id)R.hist.steps.set(b.id,{card:d});return;
   }
+  if((b.name==='Agent'||b.name==='Task')&&typeof i.prompt==='string'){
+    R.hist.group=null;
+    const id=R.main&&b.id?agentByTool.get(b.id):'',bg=String(i.run_in_background)==='true';
+    const d=put(el('div','card agent',`<div class="card-h"><span>Subagent</span><span class="a-status">${bg?'started in the background':'working…'}</span></div>
+      <div class="a-title">${esc(i.description||'Subagent')}</div>
+      <div class="a-meta">${esc([i.subagent_type,i.model&&`model ${i.model}`,bg&&'runs in the background'].filter(Boolean).join(' · '))}</div>
+      <details class="a-fold"><summary><span class="chev"></span>Task Claude gave it</summary><div class="md">${md(i.prompt)}</div></details>
+      <details class="a-fold a-report hidden"><summary><span class="chev"></span>Report<span class="count"></span></summary><div class="md"></div></details>
+      <div class="a-notes"></div>${id?`<button class="btn small" data-act="subagent" data-agent="${esc(id)}">Open everything it did</button>`:''}`));
+    d.dataset.title=i.description||'Subagent';d.started=R.hist.ts;
+    if(b.id)R.hist.steps.set(b.id,{agent:d});if(id)linkAgent(d,id);return;
+  }
   const g=group(),s=el('details','step');
-  const agent=R.main&&b.id&&agentByTool.get(b.id);
   s.innerHTML=`<summary><span class="mark wait" title="No result yet" aria-hidden="true">·</span><b>${esc(shortTool(b.name))}</b><span class="hint">${esc(toolHint(i))}</span></summary>`
-    +`<div class="sbody"><pre>${toolInput(b)}</pre>${agent?`<button class="btn small" data-act="subagent" data-agent="${esc(agent)}">Open everything this subagent did</button>`:''}</div>`;
+    +`<div class="sbody"><pre>${toolInput(b)}</pre></div>`;
   g.querySelector('.steps').appendChild(s);g.n++;const short=shortTool(b.name).split(' › ')[0];g.counts[short]=(g.counts[short]||0)+1;updGroup(g);
   if(b.id)R.hist.steps.set(b.id,{s,g});
 }
@@ -96,6 +140,17 @@ function addResult(b){
   if(hit?.card){const pairs=[...t.matchAll(/"([^"]+)"="([^"]*)"/g)],a=hit.card.querySelector('.ans');
     if(pairs.length)a.innerHTML='<b>Your answer</b>'+pairs.map(([,q,v])=>`<div><span class="muted">${esc(q)}</span> → ${esc(v)}</div>`).join('');
     else a.textContent=t;return}
+  // A subagent's direct result is Claude Code's note to Claude (and usage figures); the report itself comes separately
+  if(hit?.agent){const d=hit.agent,id=/agentId:\s*([a-z0-9]+)/i.exec(t)?.[1],u=/<usage>([\s\S]*?)<\/usage>/.exec(t)?.[1]||'';
+    if(id)linkAgent(d,id);
+    const num=k=>+(new RegExp(k+':\\s*(\\d+)').exec(u)?.[1]||0),ms=num('duration_ms'),tools=num('tool_uses'),tk=num('subagent_tokens');
+    if(b.is_error){d.finished=true;agentStatus(d,'failed')}
+    else if(ms){d.finished=true;agentStatus(d,['finished',dur(ms),tools&&plural(tools,'tool call'),tk&&tok(tk)+' tokens'].filter(Boolean).join(' · '))}
+    else if(/^\s*Async agent launched/i.test(t))agentStatus(d,'running in the background');
+    // older Claude Code versions put the report straight into the result
+    if(!/^\s*Async agent launched/i.test(t)&&!/report was delivered to you as a message/i.test(t)&&!b.is_error)agentReport(d,t.replace(/\nagentId:[\s\S]*$/,'').trim(),R.hist.ts);
+    d.querySelector('.a-notes').appendChild(sysLine(b.is_error?'The subagent failed':/^\s*Async/i.test(t)?'Started in the background; its report arrives later':'The subagent finished',t));
+    return}
   if(!hit){addTool({name:'Result',input:{}});hit={s:R.hist.group.querySelector('.steps').lastElementChild,g:R.hist.group}}
   const{s,g}=hit,n=t?t.split('\n').length:0,mk=s.querySelector('.mark');
   mk.className='mark '+(b.is_error?'bad':'ok');mk.textContent=b.is_error?'✕':'✓';mk.title=b.is_error?'Failed':'Done';
@@ -124,6 +179,13 @@ function ctxBody(a){
 }
 function addAttachment(a){
   if(!a||typeof a!=='object'||CTX_SKIP.has(a.type))return;
+  // Messages that arrived while Claude was busy (a subagent's report, "background task finished") are queued and
+  // delivered this way: show them like Claude Code's other notes, and give the subagent card its report and figures
+  if(a.type==='queued_command'&&typeof a.prompt==='string'){
+    const id=/<task-id>([^<]*)<\/task-id>/.exec(a.prompt)?.[1]?.trim(),card=id&&R.hist.agents.get(id),u=a.usage;
+    if(card&&u?.durationMs&&/<status>\s*completed/i.test(a.prompt)){card.finished=true;agentStatus(card,['finished',dur(u.durationMs),u.toolUses&&plural(u.toolUses,'tool call'),u.totalTokens&&tok(u.totalTokens)+' tokens'].filter(Boolean).join(' · '))}
+    return addInjected(a.prompt);
+  }
   const type=String(a.type||'unknown');
   let label=CTX_LABEL[type]||type.replace(/_/g,' ');
   if(type==='hook_success')label=`Hook ran: ${a.hookName}`;
@@ -158,6 +220,7 @@ function drawLines(lines){
     if(m.isCompactSummary)h.compacted=true;
     if(promptOf(m)){endTurn();h.turnStart=ts;h.turns.push({start:ts,end:ts,compacted:h.compacted});h.compacted=false}
     if(ts&&m.type==='assistant'){h.lastTs=ts;const t=h.turns.at(-1);if(t)t.end=ts} // a turn ends with Claude's last message, not with the next prompt's context
+    h.ts=ts;
     try{render(m,ts)}catch(err){put(el('div','note err',`Couldn't show entry ${i+1}: ${esc(err.message)}`))}
   }
   h.n=lines.length;
