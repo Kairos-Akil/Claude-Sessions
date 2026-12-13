@@ -1,13 +1,13 @@
 /* ---------- Settings for this page (stored in this browser only) ---------- */
 function applyTheme(){const t=store.get('theme')||'system';
-  document.documentElement.dataset.theme=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
+  document.documentElement.dataset.theme=t==='oled'?'oled':t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'}
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme); // "System" follows your OS live
 function showSettings(){
   const theme=store.get('theme')||'system',size=store.get('size')||'medium',on=k=>store.get(k)==='1';
   const perm='Notification' in window?Notification.permission:'unsupported';
   openModal('Settings','For this page only. Claude Code\'s own settings are under Claude setup.',`<div class="prefs">
     <section class="pref"><h3>Appearance</h3>
-      <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
+      <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark'],['oled','OLED']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
       <div class="prow"><span>Text size</span><div class="seg" role="group" aria-label="Text size">${Object.keys(SIZES).map(k=>`<button data-set-size="${k}" aria-pressed="${k===size}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div></section>
     <section class="pref"><h3>Sessions</h3>
       <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label></section>

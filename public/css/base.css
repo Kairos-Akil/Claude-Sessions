@@ -32,7 +32,7 @@
   font-size:16px; color-scheme:light;
 }
 /* Dark theme: chosen in Settings, or following your system when Settings says "System" (set by the script in <head>) */
-:root[data-theme=dark]{
+:root[data-theme=dark],:root[data-theme=oled]{
   --bg:#262624; --side:#1F1E1D; --raise:#30302E; --sunk:#1F1E1D; --hover:rgb(250 249 245 / .06); --sel:#3A3936;
   --ink:#F5F4EE; --ink-2:#D6D3C9; --muted:#A3A097; --rule:#363532; --rule-2:#4A4945;
   --clay:#D97757; --clay-ink:#E8916F; --clay-soft:#43302A; --you-bg:#1F1E1D;
@@ -43,6 +43,13 @@
   --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
   color-scheme:dark;
 }
+/* OLED: the dark theme with true black behind everything (black pixels are switched off on OLED screens).
+   Every colour (clay, blue, text, charts) stays the dark theme's; only the layers change, using Anthropic's near-black. */
+:root[data-theme=oled]{
+  --bg:#000; --side:#000; --sunk:#0A0A0A; --raise:#141413; --you-bg:#1F1E1D;
+  --sel:#262624; --hover:rgb(250 249 245 / .07); --rule:#262624; --rule-2:#3A3936;
+}
+:root[data-theme=oled] dialog{border:1px solid var(--rule-2)} /* shadows don't show on black, so dialogs get an edge */
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs-base)/1.55 var(--sans);-webkit-font-smoothing:antialiased}
