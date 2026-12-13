@@ -1,6 +1,7 @@
 /* ---------- One listener for every button and shortcut ---------- */
 async function copyText(btn,t,done){
   done=done||btn.dataset.done||'Copied';const label=btn.querySelector('span:not(.sr)')||btn,old=label.innerHTML; // innerHTML keeps icons
+  t=String(t).replace(/[\x00-\x08\x0b-\x1f\x7f]/g,''); // keep tabs and newlines, drop control characters
   try{await navigator.clipboard.writeText(t);label.textContent=btn.classList.contains('iconbtn')?'✓':done;$('announce').textContent=done}catch{label.textContent='Copy failed'}
   setTimeout(()=>label.innerHTML=old,1600);
 }
@@ -29,7 +30,7 @@ function act(t,e){
   else if(a==='changes')showChanges(t.dataset.path);
   else if(a==='show-all'){showAll.add(t.dataset.sec);renderRail()}
   else if(a==='tl'){jumpTo(+t.dataset.i);if(!wide())document.body.classList.remove('rail-open')}
-  else if(a==='image'){const img=t.querySelector('img');if(img)openModal(t.dataset.cap||'Image','',`<img class="bigimg" src="${img.src}" alt="${esc(t.dataset.cap||'')}">${t.dataset.id&&mainR?.hist.steps.has(t.dataset.id)?`<p><button class="btn small" data-act="jump" data-id="${esc(t.dataset.id)}">Show in conversation</button></p>`:''}`)}
+  else if(a==='image'){const img=t.querySelector('img');if(img)openModal(t.dataset.cap||'Image','',`<img class="bigimg" src="${esc(img.getAttribute('src'))}" alt="${esc(t.dataset.cap||'')}">${t.dataset.id&&mainR?.hist.steps.has(t.dataset.id)?`<p><button class="btn small" data-act="jump" data-id="${esc(t.dataset.id)}">Show in conversation</button></p>`:''}`)}
   else if(a==='usage'){if(location.hash!=='#usage')location.hash='usage';else showUsage()}
   else if(a==='usage-refresh')loadUsage();
   else if(a==='settings')showSettings();

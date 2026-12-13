@@ -1,24 +1,33 @@
 // Claude's own files for the Setup panel (settings, CLAUDE.md, memory, skills, commands, plans, the ~/.claude map),
 // and before / after for files Claude edited
 const fs = require('fs'), path = require('path');
-const { HOME, CLAUDE, PROJ, tilde, isDir } = require('./paths.cjs');
+const { HOME, CLAUDE, CLAUDE_JSON, PROJ, tilde, isDir } = require('./paths.cjs');
 const { sessions, projectDirs, decodeProject } = require('./sessions.cjs');
 
 // The Setup panel may only show Claude Code's own files: settings, CLAUDE.md, memory, skills, subagent
 // definitions, custom commands and plans. The real path (after following symlinks) must match too.
+// What the Setup panel may open: Claude Code's own files and nothing else.
+//  - in the Claude folder (~/.claude or CLAUDE_CONFIG_DIR): settings.json, CLAUDE.md, skills/*/SKILL.md, agents/*.md,
+//    commands/*.md, plans/*.md, and each project's memory/*.md
+//  - in a project: CLAUDE.md, CLAUDE.local.md, .claude/CLAUDE.md, .claude/settings(.local).json and its skills, agents, commands
 // A memory folder may be a link to somewhere else (for example a notes vault), so for memory the target only has to be a
 // Markdown file; everything else must also match after following links, so a disguised link can't open other files.
-const READABLE = /(\/CLAUDE\.md|\/\.claude\/settings(\.local)?\.json|\/\.claude\/(skills\/[^/]+\/SKILL\.md|agents\/[^/]+\.md|commands\/[^/]+\.md|plans\/[^/]+\.md))$/;
-const isMemory = p => { const rel = path.relative(PROJ, p).split(path.sep); return rel.length === 3 && rel[0] !== '..' && rel[1] === 'memory' && rel[2].endsWith('.md'); };
+const IN_CLAUDE = /^(settings\.json|CLAUDE\.md|skills\/[^/]+\/SKILL\.md|(agents|commands|plans)\/[^/]+\.md)$/;
+const IN_PROJECT = /(\/CLAUDE(\.local)?\.md|\/\.claude\/CLAUDE\.md|\/\.claude\/settings(\.local)?\.json|\/\.claude\/(skills\/[^/]+\/SKILL\.md|(agents|commands)\/[^/]+\.md))$/;
+const inside = (dir, p) => { const r = path.relative(dir, p); return r && !r.startsWith('..') && !path.isAbsolute(r) ? r.split(path.sep).join('/') : null; };
+const isMemory = p => /^[^/]+\/memory\/[^/]+\.md$/.test(inside(PROJ, p) || '');
+const allowed = p => isMemory(p) || IN_CLAUDE.test(inside(CLAUDE, p) || '') || IN_PROJECT.test(p);
 function readable(f) {
-  if (!isMemory(f) && !READABLE.test(f)) return false;
+  if (!allowed(f)) return false;
   let real; try { real = fs.realpathSync(f); } catch { return true; } // a file that doesn't exist yet is shown as "not created"
-  return isMemory(f) ? real.endsWith('.md') : READABLE.test(real);
+  return isMemory(f) ? real.endsWith('.md') : allowed(real);
 }
 
 // The title and one-line description from a Markdown file's header (--- name: … description: … ---), if it has one
 function frontmatter(f) {
-  let head = ''; try { const fd = fs.openSync(f, 'r'), b = Buffer.alloc(4096); head = b.toString('utf8', 0, fs.readSync(fd, b, 0, 4096, 0)); fs.closeSync(fd); } catch { return {}; }
+  let head = '', fd;
+  try { if (!fs.statSync(f).isFile()) return {}; fd = fs.openSync(f, 'r'); const b = Buffer.alloc(4096); head = b.toString('utf8', 0, fs.readSync(fd, b, 0, 4096, 0)); }
+  catch { return {}; } finally { if (fd !== undefined) fs.closeSync(fd); }
   const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head); if (!m) return {};
   const get = k => (new RegExp(`^${k}:\\s*(.+)$`, 'm').exec(m[1])?.[1] || '').trim().replace(/^(["'])(.*)\1$/, '$2');
   return { title: get('name'), desc: get('description') };
@@ -34,7 +43,8 @@ function configGroups(cwd) {
   if (cwd && isDir(cwd) && cwd !== HOME) { // in your home folder these would be the same files as "All projects"
     settings.push(item('This project (shared)', path.join(cwd, '.claude', 'settings.json')),
                   item('This project (only me)', path.join(cwd, '.claude', 'settings.local.json')));
-    instructions.push(item('This project', path.join(cwd, 'CLAUDE.md')));
+    instructions.push(item('This project', path.join(cwd, 'CLAUDE.md')), item('This project (in .claude)', path.join(cwd, '.claude', 'CLAUDE.md')),
+                      item('This project (only me)', path.join(cwd, 'CLAUDE.local.md')));
   }
   const cwdOf = {}; for (const s of sessions()) cwdOf[s.project] ||= s.cwd;
   const memory = [];
@@ -55,7 +65,7 @@ function configGroups(cwd) {
   }
   // Plan files written in plan mode, newest first
   const pdir = path.join(CLAUDE, 'plans');
-  const plans = mdFiles(pdir, /\.md$/).map(f => ({ f, t: fs.statSync(path.join(pdir, f)).mtimeMs })).sort((a, b) => b.t - a.t).slice(0, 40)
+  const plans = mdFiles(pdir, /\.md$/).map(f => { let t = 0; try { t = fs.statSync(path.join(pdir, f)).mtimeMs; } catch {} return { f, t }; }).sort((a, b) => b.t - a.t).slice(0, 40)
     .map(({ f }) => item(f.slice(0, -3).replace(/-/g, ' '), path.join(pdir, f)));
   return [{ kind: 'settings', title: 'Settings', items: settings },
     { kind: 'instructions', title: 'Instructions (CLAUDE.md)', items: instructions },
@@ -84,8 +94,8 @@ function claudeDir() {
     const p = path.join(CLAUDE, name); let dir = false; try { dir = fs.statSync(p).isDirectory(); } catch {}
     return { name, dir, ...du(p) };
   }).sort((a, b) => b.dir - a.dir || a.name.localeCompare(b.name));
-  const cj = path.join(HOME, '.claude.json'); let extra = null;
-  try { extra = { name: '~/.claude.json', size: fs.statSync(cj).size }; } catch {}
+  let extra = null; // ~/.claude.json lives outside the folder (inside it when CLAUDE_CONFIG_DIR is set, then it's listed above)
+  if (!process.env.CLAUDE_CONFIG_DIR) try { extra = { name: tilde(CLAUDE_JSON), size: fs.statSync(CLAUDE_JSON).size }; } catch {}
   return { root: tilde(CLAUDE), entries, extra };
 }
 

@@ -19,7 +19,8 @@ function renderHome(){
 }
 async function loadGlance(){
   try{
-    const [groups,settings]=await Promise.all([getJSON('/api/config?cwd='),getJSON('/api/file?path='+encodeURIComponent('~/.claude/settings.json'))]);
+    const groups=await getJSON('/api/config?cwd='),userSettings=groups.find(g=>g.kind==='settings')?.items[0]?.path||'';
+    const settings=userSettings?await getJSON('/api/file?path='+encodeURIComponent(userSettings)):{};
     let s={};try{s=JSON.parse(settings.content||'{}')}catch{}
     const count=k=>(groups.find(g=>g.kind===k)?.items||[]).filter(i=>i.exists).length;
     const effort=s.modelSettings&&Object.values(s.modelSettings).find(v=>v?.effortLevel)?.effortLevel||s.effortLevel;

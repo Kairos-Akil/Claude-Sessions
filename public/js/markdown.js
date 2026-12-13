@@ -2,6 +2,7 @@
 // A small Markdown renderer. Everything is HTML-escaped first, and only known patterns then become tags,
 // so a reply can never inject its own HTML into this page.
 function mdInline(s){
+  if(s.length>10000)return esc(s); // a huge single line: show it plainly instead of risking slow pattern matching
   const keep=[],stash=h=>`\u0000${keep.push(h)-1}\u0000`; // finished pieces are parked so later rules can't touch them
   const link=(u,t)=>stash(`<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`);
   return esc(s)
@@ -17,7 +18,12 @@ function mdInline(s){
 const codeBlock=(code,lang)=>`<div class="codeblock"><div class="ch"><span>${esc(lang||'code')}</span>${copyBtn(code)}</div><pre><code>${esc(code)}</code></pre></div>`;
 const LI=/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/,HR=/^\s{0,3}([-*_])(\s*\1){2,}\s*$/,FENCE=/^\s*(`{3,}|~{3,})\s*([\w+#.-]*)/;
 const TSEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+let mdDepth=0; // quotes and lists render recursively; deep nesting is shown as plain text instead of recursing further
 function md(src){
+  if(mdDepth>20)return `<p>${esc(src)}</p>`;
+  mdDepth++;try{return mdBody(src)}finally{mdDepth--}
+}
+function mdBody(src){
   const L=String(src??'').replace(/\r\n?/g,'\n').split('\n'),out=[];let para=[],i=0,m;
   const flush=()=>{if(para.length)out.push(`<p>${para.map(mdInline).join('<br>')}</p>`);para=[]};
   while(i<L.length){

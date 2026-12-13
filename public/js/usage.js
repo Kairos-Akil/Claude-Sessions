@@ -14,8 +14,10 @@ async function loadUsage(){
 function renderUsage(){
   const U=usageData,P=usagePeriod,today=midnight(),key=t=>{const d=new Date(t);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const first=Object.keys(U.days).sort()[0],firstT=first?new Date(first+'T00:00').getTime():today;
-  const nDays=P==='all'?Math.max(1,Math.round((today-firstT)/DAY)+1):+P,start=today-(nDays-1)*DAY;
-  const dayList=[];for(let i=0;i<nDays;i++){const t=start+i*DAY;dayList.push({t,k:key(t)})}
+  const nDays=P==='all'?Math.max(1,Math.round((today-firstT)/DAY)+1):+P,now=new Date(today);
+  // Calendar days, not 24-hour steps: around a clock change a day is 23 or 25 hours long, and fixed steps would skip one
+  const dayList=[];for(let i=nDays-1;i>=0;i--){const t=new Date(now.getFullYear(),now.getMonth(),now.getDate()-i).getTime();dayList.push({t,k:key(t)})}
+  const start=dayList[0].t;
   const inRange=new Set(dayList.map(d=>d.k)),E={prompts:0,out:0,read:0,replies:0,h:Array(24).fill(0),m:{}};
   const sum=(a,b)=>{a.prompts+=b.prompts||0;a.out+=b.out||0;a.read+=b.read||0;a.replies+=b.replies||0;b.h?.forEach((n,i)=>a.h[i]+=n);for(const[m,n]of Object.entries(b.m||{}))a.m[m]=(a.m[m]||0)+n;return a};
   const total=dayList.reduce((a,d)=>sum(a,U.days[d.k]||{}),structuredClone(E));

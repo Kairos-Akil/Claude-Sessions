@@ -120,9 +120,11 @@ const SECTIONS=[
   ['plans','Plans','Plans Claude wrote in plan mode, newest first.'],
   ['folder','Claude folder','What Claude Code keeps in ~/.claude, and what each part is for.']];
 const SEC=Object.fromEntries(SECTIONS.map(([k,title,help])=>[k,{title,help}]));
-const SCOPES=[[/\/\.claude\/settings\.json$/,p=>p.startsWith(HOME_PREFIX+'/.claude/')?'Your settings: they apply to you in every project. Project settings and local settings override them.':'Shared project settings: they apply to everyone working in this folder (commit it to git to share). Your local settings override them.'],
-  [/settings\.local\.json$/,()=>'Your local settings for this project only. They override shared project settings and your own settings.']];
-let HOME_PREFIX='';
+// Which settings file applies where (your own file is the first one the server lists; it may be in CLAUDE_CONFIG_DIR)
+let USER_SETTINGS='';
+const scopeOf=p=>p===USER_SETTINGS?'Your settings: they apply to you in every project. Project settings and local settings override them.'
+  :p.endsWith('settings.local.json')?'Your local settings for this project only. They override shared project settings and your own settings.'
+  :p.endsWith('/settings.json')?'Shared project settings: they apply to everyone working in this folder (commit it to git to share). Your local settings override them.':'';
 let P={},pseq=0,praw=false,pcurFile=null,psec='overview';
 const files=k=>(P[k]||[]).filter(i=>i.exists);
 // A readable title: the file's own name if it has one, with dashes turned into spaces (all-in-one-idea → All in one idea)
@@ -134,7 +136,7 @@ const countText={settings:n=>plural(n,'file'),instructions:n=>plural(n,'CLAUDE.m
 async function openSetup(select){
   const cwd=cur?session.cwd||'':'';
   let groups;try{groups=await getJSON('/api/config?cwd='+encodeURIComponent(cwd))}catch(e){alert(`Couldn't load your Claude files: ${e.message}`);return}
-  HOME_PREFIX=(groups[0]?.items[0]?.path||'').replace(/\/\.claude\/settings\.json$/,'');
+  USER_SETTINGS=groups.find(g=>g.kind==='settings')?.items[0]?.path||'';
   P=Object.fromEntries(groups.map(g=>[g.kind,g.items.map(i=>({...i,kind:g.kind}))]));
   const shown=SECTIONS.filter(([k])=>['overview','settings','instructions','folder'].includes(k)||files(k).length);
   $('pfiles').innerHTML=shown.map(([k,title])=>`<button class="k-${k}" data-act="psec" data-sec="${k}"><span>${esc(title)}</span>${countText[k]?`<span class="count">${files(k).length}</span>`:''}</button>`).join('');
@@ -208,6 +210,8 @@ function drawPFile(){
   else if(missing)body='<p class="note">This file doesn\'t exist yet.</p>';
   else if(!content.trim())body='<p class="note">This file is empty.</p>';
   else if(isJson&&!praw){let obj;try{obj=JSON.parse(content);body=settingsHtml(obj,p)}catch(e){body=`<p class="note err">This file isn't valid JSON (${esc(e.message)}), so Claude Code ignores it.</p><pre class="pre">${esc(content)}</pre>`}}
+  else if(isJson&&praw){let shown=content,hid=false;try{const o=JSON.parse(content);if(o&&o.env&&typeof o.env==='object'){for(const k in o.env)o.env[k]='••••';shown=JSON.stringify(o,null,2);hid=true}}catch{}
+    body=`${hid?'<p class="note">Values in <code>env</code> are hidden here too, since they can be secrets.</p>':''}<pre class="pre filebox">${esc(shown)}</pre>`}
   else body=p.endsWith('.md')?`<div class="md filebox">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre class="pre filebox">${esc(content)}</pre>`;
   const v=$('pview');v.innerHTML=top+pathLine+`<div class="vbody">${body}</div>`;
 }
@@ -219,7 +223,7 @@ function settingsHtml(obj,p){
     if(NEST.has(k)&&v&&typeof v==='object'&&!Array.isArray(v))for(const[sk,sv]of Object.entries(v))rows.push([`${k}.${sk}`,sv]);
     else rows.push([k,v]);
   }
-  const scope=SCOPES.find(([re])=>re.test(p))?.[1](p);
+  const scope=scopeOf(p);
   const body=rows.map(([k,v])=>{const d=S_DOCS[k];
     return `<tr><td><code>${esc(k)}</code></td><td class="desc">${d?esc(d[0]):'<span class="muted">Not in the documented settings (it may be new, internal or misspelled).</span>'}${d?.[1]?`<span class="vals">Options: ${esc(d[1])}</span>`:''}</td><td>${fmtVal(k,v)}</td></tr>`}).join('');
   const have=new Set(rows.map(r=>r[0]));

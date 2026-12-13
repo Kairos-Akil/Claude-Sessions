@@ -12,7 +12,14 @@ It only **reads** files. It never sends messages, edits or deletes anything, and
 
 This stops a server that is still running from before, starts the current one in the background (it keeps running after you close the terminal; its output goes to `server.log`) and opens <http://localhost:4567> in a new browser window.
 
+Always open it this way (or with the app menu entry below): it hands the page the key that keeps other users of the computer out of your sessions. After that, reloading or a bookmark works too.
+
 Needs Linux and Node.js 18 or newer. Nothing to install: no dependencies, no build step.
+
+| Setting (environment variable) | What it does |
+|---|---|
+| `CLAUDE_SESSIONS_PORT` | Use another port than 4567, e.g. `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh` |
+| `CLAUDE_CONFIG_DIR` | Claude Code's own setting for keeping its files somewhere else than `~/.claude`; this page follows it |
 
 **Optional: app menu entry.** To get "Claude Sessions" in your app menu, run once:
 
@@ -89,7 +96,13 @@ The scripts in `public/js/` are plain scripts that share one scope, loaded in th
 
 ## Security
 
-The server listens on `127.0.0.1` only. Only this page can use its API: every request needs a per-run token and the right host, and other websites are blocked. The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
+The server listens on `127.0.0.1` only, and only you can read your sessions through it:
+
+- **Other users of the computer:** every API request needs a key that is stored in `.token` in this folder, readable by you only. `startServer.sh` hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage, which is tied to this exact address and port, and removes it from the address.
+- **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
+- **`startServer.sh`** only ever stops its own server: if another program uses the port, it says so and leaves it alone.
+
+ The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown; images must be real base64 images. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
 
 ## Changing it
 
@@ -101,6 +114,9 @@ The server listens on `127.0.0.1` only. Only this page can use its API: every re
 ## Troubleshooting
 
 - **"This page was updated, but the server behind it is still the old version":** run `./startServer.sh` again.
-- **"Port 4567 is already in use":** another copy is running. `./startServer.sh` stops it, or run `fuser -k 4567/tcp`.
+- **"Open Claude Sessions with ./startServer.sh or the app menu":** the page doesn't have its key (new browser, cleared site data, or `.token` was deleted). Open it once with `./startServer.sh`.
+- **"Port 4567 is used by another program":** start on another port: `CLAUDE_SESSIONS_PORT=4568 ./startServer.sh`.
+- **A session shows "(can't read this session …)":** its file can't be read, often because it was created with `sudo claude` and belongs to root.
 - **"Claude Sessions didn't start":** the reason is in `server.log` in this folder.
+- **Very large sessions** (hundreds of MB) are read in full each time they change, which takes a moment.
 - **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.

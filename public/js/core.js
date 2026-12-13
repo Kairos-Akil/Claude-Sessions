@@ -1,25 +1,38 @@
 /* ---------- Basics ---------- */
-// Every API call carries this page's token; the server refuses requests without it
-const TOKEN=document.querySelector('meta[name=token]')?.content||'';
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
-const UI_VERSION='6';
-async function getJSON(url){const r=await fetch(url,{headers:{'X-Token':TOKEN}});
+const UI_VERSION='7';
+// Every API call carries the key (see KEY below); without it the server refuses, and the page explains how to open it
+async function getJSON(url){const r=await fetch(url,{headers:{'X-Key':KEY}});
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();
+  if(r.status===401)needKey();
   const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||`Server answered ${r.status}`);return j}
 function staleServer(){
   if(document.getElementById('stale'))return;
   const d=document.createElement('div');d.id='stale';d.setAttribute('role','alert');
-  d.innerHTML='This page was updated, but the server behind it is still the old version, so some parts won\'t work. Restart it by running <code>./startServer.sh</code> again (in the claude-ui folder).';
+  d.innerHTML='This page was updated, but the server behind it is still the old version, so some parts won\'t work. Restart it by running <code>./startServer.sh</code> again (in this project\'s folder).';
+  document.body.prepend(d);
+}
+function needKey(){
+  if(document.getElementById('stale'))return;
+  const d=document.createElement('div');d.id='stale';d.setAttribute('role','alert');
+  d.innerHTML='Open Claude Sessions with <code>./startServer.sh</code> or the app menu. They hand this page a key, so only you can read your sessions, not other users of this computer.';
   document.body.prepend(d);
 }
 const $=id=>document.getElementById(id);
 const el=(tag,cls,html)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(html!=null)e.innerHTML=html;return e};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const shq=s=>`'${String(s).replace(/'/g,`'\\''`)}'`; // quote for pasting into a shell
-const tilde=p=>String(p??'').replace(/^\/home\/[^/]+/,'~');
+// Your home folder, from the server, so paths show as ~/… on any system (/home/you, /Users/you, /var/home/you, …)
+const HOME_DIR=document.querySelector('meta[name=home]')?.content||'';
+const tilde=p=>{p=String(p??'');return HOME_DIR&&(p===HOME_DIR||p.startsWith(HOME_DIR+'/'))?'~'+p.slice(HOME_DIR.length):p};
 const ID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+// The key that shows the server this page was opened by you. startServer.sh and the app menu put it in the address once
+// (#key=…, never sent to any server); it's kept in this page's own storage and removed from the address right away.
+const KEY=(()=>{const m=/^#key=([0-9a-f]{48})$/.exec(location.hash);if(m){store.set('key',m[1]);history.replaceState(null,'',location.pathname+location.search)}return store.get('key')||''})();
+// A key handed over to a page that is already open (only the #… part changed): reload, so everything starts with it
+window.addEventListener('hashchange',()=>{if(/^#key=[0-9a-f]{48}$/.test(location.hash))location.reload()});
 const smooth=()=>matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth';
 const narrow=()=>matchMedia('(max-width:860px)').matches;
 const wide=()=>matchMedia('(min-width:1241px)').matches;
@@ -40,10 +53,15 @@ const when=t=>t>=midnight()?'today '+clock(t):t>=midnight()-DAY?'yesterday '+clo
 // Short time for the tree: 14:32 today, "Tue" this week, "3 Dec" this year, else with the year
 function stamp(t){const d=new Date(t);if(t>=midnight())return clock(t);if(t>=midnight()-6*DAY)return d.toLocaleDateString([],{weekday:'short'});
   return d.toLocaleDateString([],d.getFullYear()===new Date().getFullYear()?{day:'numeric',month:'short'}:{day:'numeric',month:'short',year:'numeric'})}
-const kb=n=>n<1e3?n+' B':n<1e6?Math.round(n/1e3)+' KB':n<1e9?(n/1e6).toFixed(1)+' MB':(n/1e9).toFixed(2)+' GB';
-const tok=n=>n<1e3?String(n):n<1e6?(n/1e3).toFixed(n<1e4?1:0)+'k':(n/1e6).toFixed(2)+'M';
-// claude-opus-5-5 → Opus 5.5, claude-sonnet-4-20250514 → Sonnet 4
-const modelName=m=>{const r=/^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(m||'');return r?r[1][0].toUpperCase()+r[1].slice(1)+' '+r[2]+(r[3]?'.'+r[3]:''):m||''};
+// Numbers use your locale's decimal mark, like the dates do (12,3k in German, 12.3k in English)
+const num=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
+const kb=n=>n<1e3?n+' B':n<1e6?num(n/1e3,0)+' KB':n<1e9?num(n/1e6,1)+' MB':num(n/1e9,2)+' GB';
+const tok=n=>n<1e3?String(n):n<1e6?num(n/1e3,n<1e4?1:0)+'k':num(n/1e6,2)+'M';
+// claude-opus-5-5 → Opus 5.5, claude-sonnet-4-20250514 → Sonnet 4, older claude-3-5-sonnet-… → Sonnet 3.5;
+// cloud provider prefixes (us.anthropic.…, anthropic.…) are dropped
+const modelName=m=>{const id=String(m||'').replace(/^([a-z]{2}\.)?anthropic\./,'');const cap=w=>w[0].toUpperCase()+w.slice(1);
+  let r=/^claude-([a-z]+)-(\d+)(?:-(\d{1,2})(?!\d))?/.exec(id);if(r)return cap(r[1])+' '+r[2]+(r[3]?'.'+r[3]:'');
+  r=/^claude-(\d+)(?:-(\d{1,2})(?!\d))?-([a-z]+)/.exec(id);if(r)return cap(r[3])+' '+r[1]+(r[2]?'.'+r[2]:'');return m||''};
 
 // Folders: each gets a stable hue from its path, so a project keeps its colour everywhere
 const hue=p=>{let h=0;for(const c of String(p))h=(h*31+c.charCodeAt(0))%360;return h};

@@ -2,7 +2,7 @@
 // Text Claude Code injects into the user turn (not typed by you). Pasted text is yours, so it's not listed here.
 const INJECTED=/^\s*(<(local-command-|command-(name|message|args)|system-reminder|task-notification|user-prompt-submit-hook)|\[Request interrupted)/;
 const PASTE=/<pasted_content[^>]*>([\s\S]*?)<\/pasted_content[^>]*>/g;
-const PASTE_HTML=/&lt;pasted_content[\s\S]*?&gt;([\s\S]*?)&lt;\/pasted_content[\s\S]*?&gt;/g;
+const PASTE_HTML=/&lt;pasted_content(?:(?!&gt;)[^\n]){0,500}&gt;([\s\S]*?)&lt;\/pasted_content(?:(?!&gt;)[^\n]){0,500}&gt;/g; // bounded, so many unclosed tags can't make it slow
 const preview=t=>String(t).replace(PASTE,' [pasted text] ').replace(/\s+/g,' ').trim().slice(0,140);
 // The text of a prompt you typed, '' for anything else (tool results, injected text). Same rule as the server's promptText.
 // Must match exactly what render() draws as one of your messages, so message N, tick N and timeline block N line up
@@ -22,8 +22,8 @@ const newHist=()=>({n:0,turnStart:0,lastTs:0,group:null,steps:new Map(),prompts:
 const put=e=>{R.col.appendChild(e);return e};
 
 // Images in a transcript are stored inline as base64. Only real image types are turned into pictures.
-const imgSrc=b=>{const s=b?.source;return b?.type==='image'&&s?.type==='base64'&&/^image\/(png|jpeg|gif|webp)$/.test(s.media_type)&&typeof s.data==='string'?`data:${s.media_type};base64,${s.data}`:''};
-const shotItems=(srcs,cap,id='')=>srcs.map(src=>`<button class="shot" data-act="image" data-cap="${esc(cap)}" data-id="${esc(id)}" title="${esc(cap)} · click to enlarge"><img src="${src}" alt="${esc(cap)}" loading="lazy"></button>`).join('');
+const imgSrc=b=>{const s=b?.source;return b?.type==='image'&&s?.type==='base64'&&/^image\/(png|jpeg|gif|webp)$/.test(s.media_type)&&typeof s.data==='string'&&/^[A-Za-z0-9+/=\s]+$/.test(s.data)?`data:${s.media_type};base64,${s.data}`:''}; // base64 only: the data ends up in an HTML attribute
+const shotItems=(srcs,cap,id='')=>srcs.map(src=>`<button class="shot" data-act="image" data-cap="${esc(cap)}" data-id="${esc(id)}" title="${esc(cap)} · click to enlarge"><img src="${esc(src)}" alt="${esc(cap)}" loading="lazy"></button>`).join('');
 const shotsHtml=(srcs,cap)=>`<div class="shots">${shotItems(srcs,cap)}</div>`;
 function addPrompt(t,ts,imgs){
   R.hist.group=null;

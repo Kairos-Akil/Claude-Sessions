@@ -11,7 +11,7 @@ dialog[open]{display:flex;flex-direction:column}
 .change h3 span{font-weight:400;color:var(--muted)}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1.2rem;align-items:center;font-size:var(--fs-md)}
 .keys dt{text-align:right}.keys dd{margin:0;color:var(--ink-2)}
-#setup{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(66rem,100vw);border-radius:0;animation:slide .2s ease-out}
+#setup{margin:0 0 0 auto;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;width:min(66rem,100vw);border-radius:0;animation:slide .2s ease-out}
 @keyframes slide{from{transform:translateX(28px);opacity:0}}
 .k-settings{--c:var(--set-c)} .k-instructions{--c:var(--clay-ink)} .k-memory{--c:var(--mem)} .k-skills{--c:var(--ok)} .k-agents{--c:var(--ctx)} .k-commands{--c:var(--ink-2)} .k-plans{--c:var(--muted)} .k-folder{--c:var(--ink)} .k-overview{--c:var(--clay)}
 .pbody{flex:1;display:grid;grid-template-columns:15.5rem 1fr;min-height:0}

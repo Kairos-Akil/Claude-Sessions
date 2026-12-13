@@ -96,7 +96,7 @@ function summarize(file, mtime) {
 
 function projectDirs() {
   if (!isDir(PROJ)) return [];
-  return fs.readdirSync(PROJ).filter(p => isDir(path.join(PROJ, p)));
+  try { return fs.readdirSync(PROJ).filter(p => isDir(path.join(PROJ, p))); } catch { return []; }
 }
 function hasMemoryFiles(m) { return isDir(m) && fs.readdirSync(m).some(f => f.endsWith('.md')); }
 
@@ -105,14 +105,17 @@ function sessionInfo(p, f) {
   let st; try { st = fs.statSync(file); } catch { return null; } // e.g. a dangling symlink
   if (!st.isFile() || !ID_RE.test(id)) return null;
   const memory = path.join(dir, 'memory');
-  const s = { id, project: p, file, memory, hasMemory: hasMemoryFiles(memory), mtime: st.mtimeMs, size: st.size, ...summarize(file, st.mtimeMs) };
+  // A file that can't be read (e.g. left root-owned by `sudo claude`, or too big) is listed, not fatal
+  let info; try { info = summarize(file, st.mtimeMs); } catch (e) { info = { title: `(can't read this session: ${e.code || 'too big or damaged'})`, firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', state: 'done', auto: false }; }
+  let hasMemory = false; try { hasMemory = hasMemoryFiles(memory); } catch {}
+  const s = { id, project: p, file, memory, hasMemory, mtime: st.mtimeMs, size: st.size, ...info };
   s.cwd ||= decodeProject(p); // sessions that never recorded a folder
   return s;
 }
 function sessions() {
   const out = [];
   for (const p of projectDirs())
-    for (const f of fs.readdirSync(path.join(PROJ, p))) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) out.push(s); }
+    for (const f of (() => { try { return fs.readdirSync(path.join(PROJ, p)); } catch { return []; } })()) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) out.push(s); }
   return out.sort((a, b) => b.mtime - a.mtime);
 }
 function find(id) {
@@ -140,7 +143,7 @@ function subagents(s) {
   for (const f of fs.readdirSync(dir)) {
     const m = /^agent-([a-z0-9]+)\.jsonl$/i.exec(f); if (!m) continue;
     let meta = {}; try { meta = JSON.parse(fs.readFileSync(path.join(dir, `agent-${m[1]}.meta.json`), 'utf8')); } catch {}
-    out.push({ agentId: m[1], ...meta });
+    out.push({ ...meta, agentId: m[1] }); // the id from the file name wins over anything in meta.json
   }
   return out;
 }
@@ -151,12 +154,12 @@ function subagentFile(s, agent) {
 
 // Everything the Usage page shows, added up over all sessions
 function usageTotals() {
-  const days = {}, projects = {};
+  const days = Object.create(null), projects = Object.create(null); // keyed by data from transcripts, so no prototype
   for (const s of sessions()) {
     const us = cache.get(s.file)?.usage; if (!us) continue;
-    const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: {} };
+    const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: Object.create(null) };
     for (const [d, v] of Object.entries(us.days)) {
-      const t = days[d] ??= { prompts: 0, out: 0, read: 0, replies: 0, sessions: 0, h: Array(24).fill(0), m: {} };
+      const t = days[d] ??= { prompts: 0, out: 0, read: 0, replies: 0, sessions: 0, h: Array(24).fill(0), m: Object.create(null) };
       // automatic sessions count for tokens, but their prompts were written by a program, not by you
       const yours = s.auto ? 0 : 1;
       if (yours) v.h.forEach((n, i) => t.h[i] += n);

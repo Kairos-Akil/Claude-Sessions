@@ -17,9 +17,9 @@ function analyze(lines){
     if(m.message?.usage&&m.message.id)usage.set(m.message.id,{u:m.message.usage,ts:Date.parse(m.timestamp)||0});
     if(!Array.isArray(c))continue;
     for(const b of c){
-      if(b?.type!=='tool_use')continue;const i=b.input||{},id=b.id;
+      if(b?.type!=='tool_use'||typeof b.name!=='string')continue;const i=b.input||{},id=b.id; // skip malformed entries
       toolCap.set(id,`${shortTool(b.name)} ${toolHint(i)}`.trim());
-      const p=i.file_path||i.notebook_path;
+      const p=typeof(i.file_path||i.notebook_path)==='string'?i.file_path||i.notebook_path:'';
       if(EDIT_TOOLS.has(b.name)&&p){const e=A.changed.get(p)||{n:0,add:0,del:0,id,wrote:false};e.n++;
         if(b.name==='Write'){e.add+=String(i.content??'').split('\n').length;e.wrote=true}
         else for(const x of b.name==='MultiEdit'?(i.edits||[]):[i]){e.del+=x?.old_string?String(x.old_string).split('\n').length:0;e.add+=x?.new_string?String(x.new_string).split('\n').length:0}
