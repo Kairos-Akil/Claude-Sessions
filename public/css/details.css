@@ -1,0 +1,51 @@
+/* ---------- Details rail: what Claude changed, read, ran and how full its context is ---------- */
+/* Each kind of information is its own card, so "files changed" never runs into "commands run" (common region) */
+#rail{width:20rem;overflow:auto;padding:0 0 1rem;display:flex;flex-direction:column;gap:.5rem;min-height:0}
+body:not(.reading) #rail,body.rail-hidden #rail{display:none}
+.rail-head{display:flex;align-items:center;justify-content:space-between;padding:.3rem .2rem .1rem .5rem}
+.rail-head h2{font:600 .9rem var(--sans);margin:0}
+.rsec{background:var(--bg);border:1px solid var(--rule);border-radius:var(--r);flex:none}
+.rsec>summary{display:flex;align-items:center;gap:.45rem;padding:.6rem .75rem;font:600 .8rem var(--sans);color:var(--ink-2);border-radius:var(--r)}
+.rsec>summary:hover{background:var(--hover)}
+.rsec>summary .count{margin-left:auto}
+.rbody{padding:0 .3rem .55rem}
+.rlist{list-style:none;margin:0;padding:0}
+.more{display:block;margin:.3rem .45rem 0;font:500 .75rem var(--sans);color:var(--clay-ink);background:none;border:0;padding:.2rem 0;cursor:pointer}
+.more:hover{text-decoration:underline}
+.rrow{display:flex;align-items:baseline;gap:.45rem;width:100%;text-align:left;border:0;background:none;padding:.3rem .45rem;border-radius:.4rem;cursor:pointer;font:.8rem/1.4 var(--sans);color:var(--ink-2)}
+.rrow:hover{background:var(--hover);color:var(--ink)}
+.rrow .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .p small{color:var(--muted);font-size:.72rem;margin-left:.3rem}
+.rrow .n{font-size:.72rem;color:var(--muted);white-space:nowrap}
+.rrow .plus{color:var(--ok)}.rrow .minus{color:var(--err)}
+.rrow.bad .p{color:var(--err)}
+.rrow code{font-size:.72rem}
+.ctxbox{padding:0 .45rem .2rem}
+.ctxbig{font:500 1.35rem/1.1 var(--serif)}
+.ctxbig small{font:.78rem var(--sans);color:var(--muted);margin-left:.3rem}
+.spark{display:block;width:100%;height:2.6rem;margin:.45rem 0 .3rem}
+.spark polyline{fill:none;stroke:var(--clay);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.spark polygon{fill:var(--clay-soft)}
+.ctxnote{font-size:.75rem;color:var(--muted);line-height:1.45;margin:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:.3rem .7rem;font-size:.78rem;padding:0 .45rem}
+.kv dt{color:var(--muted)}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere;display:flex;gap:.3rem;align-items:baseline;justify-content:space-between}
+.kv code{font-size:.72rem}
+.rempty{font-size:.78rem;color:var(--muted);padding:0 .45rem}
+
+
+/* Timeline (in Session details): blocks in the chart colour, a dotted gap for long breaks, a dark mark for compaction */
+.tl{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px 2px;margin:.3rem 0 .35rem}
+.tl-b{flex:0 0 0;min-width:4px;height:1.4rem;border:0;padding:0;background:var(--chart);border-radius:3px;cursor:pointer;opacity:.75}
+.tl-b:hover{opacity:1}
+.tl-b.on{opacity:1;outline:2px solid var(--ink);outline-offset:1px}
+.tl-break{flex:none;width:10px;height:1.4rem;background:radial-gradient(circle,var(--muted) 1px,transparent 1.5px) center/10px 5px repeat-y}
+.tl-compact{flex:none;width:3px;height:1.4rem;border-radius:2px;background:var(--ink)}
+.tl-ends{display:flex;justify-content:space-between;font-size:.72rem;color:var(--muted);margin-bottom:.45rem}
+.tl-key{display:flex;gap:.9rem;flex-wrap:wrap;font-size:.72rem;color:var(--muted);margin:.4rem 0 0}
+.tl-key span{display:inline-flex;align-items:center;gap:.3rem}
+.tl-key i{display:inline-block;width:10px;height:10px;border-radius:2px}
+.tl-key .k-b{background:var(--chart);opacity:.75}
+.tl-key .k-br{background:radial-gradient(circle,var(--muted) 1px,transparent 1.5px) center/10px 5px repeat-y;width:8px}
+.tl-key .k-c{background:var(--ink);width:3px}
+.ctxnote b{color:var(--ink-2);font-weight:600}
+

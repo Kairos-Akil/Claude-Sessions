@@ -1,0 +1,30 @@
+/* ---------- Smaller screens ---------- */
+.phone-only{display:none}
+@media (max-width:1240px){
+  /* the rail becomes a drawer you open with "Details" */
+  #rail{position:fixed;top:0;right:0;bottom:0;z-index:20;box-shadow:-10px 0 40px rgb(0 0 0 / .2);background:var(--side);padding:.5rem}
+  body:not(.rail-open) #rail{display:none}
+  body.rail-hidden.rail-open #rail{display:flex}
+}
+@media (max-width:860px){
+  #app{grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+  #main{border:0;border-radius:0}
+  body:not(.m-side) #side{display:none}
+  body.m-side #main{display:none}
+  .back,.phone-only{display:inline-flex}
+  #rail{width:min(22rem,100vw)}
+  .home-in{padding:1.4rem 1rem 3rem}
+  .sum{font-size:1.4rem}
+  .rhead{padding:.9rem 1rem .4rem}.stripbar{padding:0 1rem}
+  .col{padding:1.2rem 1rem 5rem}
+  #rtitle{font-size:1.35rem}
+  .meta{column-gap:.8rem}.meta>span+span::before{display:none}
+  .recent li{flex-wrap:wrap}
+  .ugrid{grid-template-columns:1fr}
+  .pbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  #pfiles{max-height:32vh;border-right:0;border-bottom:1px solid var(--rule)}
+  .vhead{padding:.9rem 1rem 0}#vhelp{margin:.45rem 1rem .7rem}#vbody{margin:0 1rem 1rem}
+  .sbody{padding-left:.85rem}
+  .stable td:first-child{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

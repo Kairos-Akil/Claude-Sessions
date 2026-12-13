@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claude Sessions</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23D97757'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/layout.css">
+<link rel="stylesheet" href="/css/overview.css">
+<link rel="stylesheet" href="/css/conversation.css">
+<link rel="stylesheet" href="/css/details.css">
+<link rel="stylesheet" href="/css/dialogs.css">
+<link rel="stylesheet" href="/css/usage.css">
+<link rel="stylesheet" href="/css/responsive.css">
+<script src="/js/theme.js"></script>
+</head><body>
+
+<div id="app">
+  <nav id="side" aria-label="Sessions">
+    <div class="side-top">
+      <p class="brand">Claude Sessions</p>
+      <button class="navbtn" id="homeBtn" data-act="home" aria-current="true">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="3" width="5.5" height="5.5" rx="1.2"/><rect x="3" y="11.5" width="5.5" height="5.5" rx="1.2"/><rect x="11.5" y="11.5" width="5.5" height="5.5" rx="1.2"/></svg>Overview</button>
+      <button class="navbtn" id="usageBtn" data-act="usage" aria-current="false">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 17h14M5.5 14V9M10 14V4.5M14.5 14v-6"/></svg>Usage</button>
+      <label class="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3 3"/></svg>
+        <input id="search" type="search" placeholder="Search sessions" aria-label="Search sessions by title, message, folder or ID" autocomplete="off"><kbd aria-hidden="true">/</kbd></label>
+    </div>
+    <div class="side-h"><span id="treeTitle">Folders</span><span><button data-act="expand-all">Open all</button><button data-act="collapse-all">Close all</button></span></div>
+    <div id="tree"></div>
+    <div class="side-foot">
+      <button class="navbtn" data-act="setup"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/></svg>Claude setup</button>
+      <button class="navbtn" data-act="shortcuts"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M6 12h8"/></svg>Shortcuts</button>
+      <button class="navbtn" data-act="settings"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3.5 6h8M15.5 6h1M3.5 14h1M8.5 14h8"/><circle cx="13.5" cy="6" r="2"/><circle cx="6.5" cy="14" r="2"/></svg>Settings</button>
+    </div>
+  </nav>
+
+  <main id="main">
+    <div id="home"></div>
+    <div id="usage" class="hidden"></div>
+
+    <div id="rview" class="hidden">
+      <div id="chat" tabindex="-1">
+        <header class="rhead">
+          <div class="rtopline"><button class="btn small back" data-act="back">← Sessions</button><span class="crumb" id="rfolder"></span></div>
+          <h1 id="rtitle"></h1>
+          <div class="meta" id="rmeta"></div>
+          <div class="ractions">
+            <button class="btn primary" data-act="resume" title="Copies a command that opens this session in Claude Code. Paste it into your terminal.">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg><span>Copy resume command</span></button>
+            <div class="seg" role="group" aria-label="What to show (Ctrl+O switches)" aria-describedby="modeHint">
+              <button data-mode="answers">Answers only</button>
+              <button data-mode="normal">Normal</button>
+              <button data-mode="full">Full context</button>
+            </div>
+            <span class="grow"></span>
+            <button class="btn" data-act="rail" id="railBtn" aria-controls="rail" title="What Claude changed, read and ran (D)">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><path d="M10 2.5v11"/></svg>Details</button>
+            <p class="modehint" id="modeHint"></p>
+          </div>
+        </header>
+        <!-- the header scrolls away while you read; this strip stays pinned at the top -->
+        <div class="stripbar" id="stripWrap"><div class="strip-wrap"><span class="strip-label" aria-hidden="true">Your messages</span><div id="strip" role="toolbar" aria-label="Jump to one of your messages"></div><span id="stripPos" aria-live="polite"></span></div></div>
+        <div class="col" id="col"></div>
+      </div>
+      <button class="btn hidden" id="jump" data-act="latest">↓ Latest</button>
+    </div>
+  </main>
+
+  <aside id="rail" aria-label="Session details"></aside>
+</div>
+<div id="tip" class="hidden" role="tooltip"></div>
+<div id="announce" class="sr" aria-live="polite"></div>
+
+<dialog id="modal" aria-labelledby="mtitle">
+  <div class="dhead"><div><h2 id="mtitle"></h2><p id="msub"></p></div><button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="mbody" id="mbody"></div>
+</dialog>
+
+<dialog id="setup" aria-labelledby="ptitle">
+  <div class="dhead"><div><h2 id="ptitle">Claude setup</h2><p>Everything Claude Code reads: settings, instructions, memory, skills, commands, plans, and what's inside your Claude folder.</p></div>
+    <button class="iconbtn" data-act="close-dialog" aria-label="Close"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg></button></div>
+  <div class="pbody">
+    <nav id="pfiles" aria-label="Files"></nav>
+    <section class="viewer">
+      <div class="vhead"><span class="kind" id="vkind"></span><code id="vpath"></code><button class="btn small" id="vcopy" data-act="copy">Copy path</button><button class="btn small hidden" id="vraw" data-act="raw">Show raw file</button></div>
+      <p id="vhelp"></p>
+      <div id="vbody"></div>
+    </section>
+  </div>
+</dialog>
+<script src="/js/core.js"></script>
+<script src="/js/sidebar.js"></script>
+<script src="/js/overview.js"></script>
+<script src="/js/usage.js"></script>
+<script src="/js/markdown.js"></script>
+<script src="/js/transcript.js"></script>
+<script src="/js/session.js"></script>
+<script src="/js/details.js"></script>
+<script src="/js/dialogs.js"></script>
+<script src="/js/settings.js"></script>
+<script src="/js/modes.js"></script>
+<script src="/js/strip.js"></script>
+<script src="/js/setup.js"></script>
+<script src="/js/main.js"></script>
+</body></html>

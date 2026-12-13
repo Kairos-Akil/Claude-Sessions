@@ -1,0 +1,27 @@
+/* ---------- Usage ---------- */
+#usage{flex:1;overflow:auto}
+.u-top{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.u-top h1{font:500 1.75rem/1.2 var(--serif);margin:0 auto 0 0}
+.u-upd{font-size:.75rem;color:var(--muted)}
+.usum{font:400 1.2rem/1.55 var(--serif);margin:.9rem 0 .3rem;max-width:40em}
+.usum b{font-weight:600;color:var(--clay-ink)}
+.unote{font-size:.78rem;color:var(--muted);margin:0 0 1.4rem;max-width:52em}
+.ucard{position:relative;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:1rem 1.1rem 1.1rem;margin-bottom:.9rem;min-width:0}
+.ucard h2{font:600 .9rem var(--sans);margin:0 0 .1rem}
+.ucard>p{margin:0 0 1.4rem;font-size:.78rem;color:var(--muted)}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}
+/* Bars: thin, rounded at the data end, 2px apart, on a quiet baseline; hover any bar for its numbers */
+.bars{display:flex;align-items:flex-end;gap:2px;height:8.5rem;border-bottom:1px solid var(--rule-2);position:relative}
+.bar{flex:1;min-width:2px;height:100%;display:flex;align-items:flex-end}
+.bar i{display:block;width:100%;background:var(--chart);border-radius:4px 4px 0 0}
+.bar:hover i{filter:brightness(1.15)}
+.ymax{position:absolute;top:0;left:0;transform:translateY(-120%);font-size:.7rem;color:var(--muted)}
+.xlab{display:flex;justify-content:space-between;font-size:.7rem;color:var(--muted);margin-top:.35rem}
+.hbars{display:flex;flex-direction:column;gap:.5rem}
+.hrow{display:grid;grid-template-columns:minmax(5rem,10rem) 1fr auto;gap:.7rem;align-items:center;font-size:.8rem}
+.hrow .lab{display:flex;align-items:center;gap:.4rem;min-width:0}
+.hrow .lab span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrow .track{height:.6rem}
+.hrow .track i{display:block;height:100%;background:var(--chart);border-radius:0 4px 4px 0;min-width:2px}
+.hrow .val{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+

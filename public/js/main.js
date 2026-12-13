@@ -1,0 +1,69 @@
+/* ---------- One listener for every button and shortcut ---------- */
+async function copyText(btn,t,done){
+  done=done||btn.dataset.done||'Copied';const label=btn.querySelector('span:not(.sr)')||btn,old=label.innerHTML; // innerHTML keeps icons
+  try{await navigator.clipboard.writeText(t);label.textContent=btn.classList.contains('iconbtn')?'✓':done;$('announce').textContent=done}catch{label.textContent='Copy failed'}
+  setTimeout(()=>label.innerHTML=old,1600);
+}
+function act(t,e){
+  const a=t.dataset.act;
+  if(a==='toggle')toggleFolder(t.dataset.folder);
+  else if(a==='open-folder'){if(e?.target.closest('.fmem'))return;toggleFolder(t.dataset.folder,true);if(narrow())document.body.classList.add('m-side');
+    requestAnimationFrame(()=>document.querySelector(`#tree [data-folder="${CSS.escape(t.dataset.folder)}"]`)?.focus())}
+  else if(a==='expand-all'){folderList().forEach(f=>openFolders.add(f.path));saveFolders()}
+  else if(a==='collapse-all'){openFolders.clear();saveFolders()}
+  else if(a==='home'){if(location.hash)history.pushState(null,'',location.pathname);showHome()}
+  else if(a==='browse'||a==='back')document.body.classList.add('m-side');
+  else if(a==='memory')openSetup(t.dataset.path);
+  else if(a==='setup')openSetup(t.dataset.path);
+  else if(a==='shortcuts')showShortcuts();
+  else if(a==='close-dialog')t.closest('dialog').close();
+  else if(a==='file')pickFile(t.dataset.path);
+  else if(a==='raw'){praw=!praw;showFile()}
+  else if(a==='reveal'){const s=t.previousElementSibling;const shown=s.textContent!=='••••';s.textContent=shown?'••••':s.dataset.v;t.textContent=shown?'show':'hide'}
+  else if(a==='copy')copyText(t,t.dataset.copy);
+  else if(a==='resume'&&session.id)copyText(t,resumeCmd(session),'Copied. Paste it in your terminal');
+  else if(a==='latest'){const c=$('chat');c.scrollTo({top:c.scrollHeight,behavior:smooth()})}
+  else if(a==='rail')toggleRail();
+  else if(a==='jump'){$('modal').open&&$('modal').close();jumpToStep(t.dataset.id)}
+  else if(a==='changes')showChanges(t.dataset.path);
+  else if(a==='show-all'){showAll.add(t.dataset.sec);renderRail()}
+  else if(a==='tl'){jumpTo(+t.dataset.i);if(!wide())document.body.classList.remove('rail-open')}
+  else if(a==='image'){const img=t.querySelector('img');if(img)openModal(t.dataset.cap||'Image','',`<img class="bigimg" src="${img.src}" alt="${esc(t.dataset.cap||'')}">${t.dataset.id&&mainR?.hist.steps.has(t.dataset.id)?`<p><button class="btn small" data-act="jump" data-id="${esc(t.dataset.id)}">Show in conversation</button></p>`:''}`)}
+  else if(a==='usage'){if(location.hash!=='#usage')location.hash='usage';else showUsage()}
+  else if(a==='usage-refresh')loadUsage();
+  else if(a==='settings')showSettings();
+  else if(a==='subagent'&&t.dataset.agent)showSubagent(t.dataset.agent);
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(t){act(t,e);return}
+  const m=e.target.closest('[data-mode]');if(m)setMode(m.dataset.mode);
+  const th=e.target.closest('[data-set-theme]');if(th){store.set('theme',th.dataset.setTheme);applyTheme();th.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===th)))}
+  const pd=e.target.closest('[data-period]');if(pd){usagePeriod=pd.dataset.period;store.set('usagePeriod',usagePeriod);renderUsage()}
+  const cv=e.target.closest('[data-chgview]');if(cv)chgView(cv.dataset.chgview);
+  if(e.target.tagName==='DIALOG')e.target.close(); // clicking the dimmed backdrop closes a dialog
+});
+document.addEventListener('change',e=>{if(e.target.name==='size')setSize(e.target.value);else if(e.target.name==='pref')setPref(e.target)});
+// Hover tips on the Usage charts (each bar and row carries its numbers in data-tip)
+document.addEventListener('pointerover',e=>{const t=e.target.closest?.('#usage [data-tip],#rail [data-tip]');if(!t)return;const tip=$('tip');
+  tip.textContent=t.dataset.tip;tip.classList.remove('hidden');const r=t.getBoundingClientRect(),w=tip.offsetWidth;
+  tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=Math.max(8,r.top-tip.offsetHeight-8)+'px'});
+document.addEventListener('pointerout',e=>{if(e.target.closest?.('#usage [data-tip],#rail [data-tip]'))hideTip()});
+$('search').oninput=renderTree;
+document.addEventListener('keydown',e=>{
+  const typing=/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName),dlg=$('modal').open||$('setup').open;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='o'){e.preventDefault();const m=MODES.find(x=>document.body.classList.contains('mode-'+x));setMode(MODES[(MODES.indexOf(m)+1)%3]);return}
+  if((e.ctrlKey||e.metaKey)&&e.key==='/'){e.preventDefault();showShortcuts();return}
+  if(e.key==='Escape'&&e.target===$('search')&&$('search').value){$('search').value='';renderTree();return}
+  if(typing||dlg||e.ctrlKey||e.metaKey||e.altKey)return;
+  const k=e.key;
+  if(k==='/'){e.preventDefault();if(narrow())document.body.classList.add('m-side');$('search').focus();$('search').select()}
+  else if(k==='?')showShortcuts();
+  else if(k==='j'&&cur)jumpTo(curTick+1);
+  else if(k==='k'&&cur)jumpTo(curTick-1);
+  else if(k==='d'&&cur)toggleRail();
+  else if(k==='o')act({dataset:{act:'home'}});
+  else if(k==='u')act({dataset:{act:'usage'}});
+  else if(k==='s')openSetup();
+});
+
+load().then(route);
