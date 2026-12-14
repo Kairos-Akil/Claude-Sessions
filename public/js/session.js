@@ -1,7 +1,7 @@
 /* ---------- Opening a session ---------- */
 let session={},lines=[],curSize=0,view=0;
 function setMeta(s){Object.assign(session,s);const m=session,bits=[];
-  if(m.auto)bits.push(`<span class="auto" title="${AUTO_TIP}">Automatic</span>`);
+  if(tags(m))bits.push(tags(m));
   if(isWorking(m))bits.push('<span class="live">Working now</span>');
   if(m.started)bits.push(`Started <b>${esc(when(Date.parse(m.started)))}</b>`);
   bits.push(`Last active <b>${esc(ago(m.mtime))}</b>`);
@@ -42,6 +42,7 @@ async function openS(id,msg=0){
   $('rfolder').innerHTML=`<span class="sw" style="--h:${hue(folderOf(s))}"></span><span title="${esc(fp)}">${esc(fp==='~'?'Home folder (~)':fp||'unknown folder')}</span>`;
   $('rtitle').textContent=s.title;document.title=s.title+' · Claude Sessions';
   $('col').innerHTML='';$('strip').innerHTML='';mainR=R={col:$('col'),hist:newHist(),main:true};stick=false;
+  if(s.copyOf)$('col').insertAdjacentHTML('beforeend',`<p class="note copynote">This is an older copy of a conversation, left behind when it was resumed. Claude Code's <code>/resume</code> doesn't list it, because everything in it is also in the newer session. <a href="#${esc(s.copyOf)}">Open the newer session</a></p>`);
   drawLines(lines);
   showRunning(s); // the last message may still be going in a terminal
   setMeta(s);renderRail();updStrip();

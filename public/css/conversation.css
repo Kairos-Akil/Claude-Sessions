@@ -151,6 +151,8 @@ body.mode-answers .work,body.mode-answers .cmd,body.mode-answers .sysline,body.m
 .running .dot{width:.45rem;height:.45rem;border-radius:50%;background:var(--clay);animation:pulse 1.4s ease-in-out infinite;flex:none}
 .note{font-size:var(--fs-sm);color:var(--muted)}
 .note.err{color:var(--err)}
+.copynote{margin:0 0 1.2rem;padding:.6rem .8rem;border:1px dashed var(--rule-2);border-radius:var(--r-sm)}
+.copynote a{color:var(--clay-ink)}
 
 /* Markdown */
 .md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}

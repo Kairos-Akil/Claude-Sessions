@@ -27,7 +27,7 @@ function renderUsage(){
   for(const d of dayList){const b=U.days[d.k]||{};
     if(weekly&&buckets.length&&new Date(d.t).getDay()!==1){sum(buckets.at(-1),b);buckets.at(-1).end=d.t}
     else buckets.push(Object.assign(sum(structuredClone(E),b),{t:d.t,end:d.t}))}
-  const sessions=all.filter(s=>!s.auto&&s.mtime>=start).length,label=P==='all'?'Since your first session':`In the last ${nDays} days`;
+  const sessions=all.filter(s=>!s.auto&&!s.copyOf&&s.mtime>=start).length,label=P==='all'?'Since your first session':`In the last ${nDays} days`;
   const fmtDay=t=>new Date(t).toLocaleDateString([],{weekday:weekly?undefined:'short',day:'numeric',month:'short'});
   // Vertical bars with a hover tip per bar, plus a table for screen readers
   const vbars=(list,val,tip,labels,name)=>{const max=Math.max(1,...list.map(val));

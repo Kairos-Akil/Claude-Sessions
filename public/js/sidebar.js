@@ -8,11 +8,16 @@ const sig=()=>JSON.stringify(all.map(s=>[s.id,s.mtime,isLive(s),s.state,needs(s)
 // but it can also be a slow command, hence "may be". Older than 30 minutes counts as abandoned, not waiting.
 const NEED_MS=30*60e3,STUCK_MS=20e3;
 // Automatic sessions: started by a program (e.g. a plugin's background review), not by you. Hidden unless Settings shows them.
-const showAuto=()=>store.get('showAuto')==='1';
-const shown=()=>showAuto()?all:all.filter(s=>!s.auto);
+// Copies: the old file left behind when resuming saved the conversation again under a new id (the server sets copyOf to
+// the session holding the whole conversation). Claude Code's /resume hides them; here Settings can show them.
+const showAuto=()=>store.get('showAuto')==='1',showCopies=()=>store.get('showCopies')==='1';
+const shown=()=>all.filter(s=>(showAuto()||!s.auto)&&(showCopies()||!s.copyOf));
 const AUTO_TIP='Started automatically by a program (for example a plugin\'s background review), not by you';
+const COPY_TIP='An older copy of a conversation, left behind when it was resumed. Everything in it is also in the newer session.';
+// The small labels after a session's title
+const tags=s=>(s.auto?`<span class="auto" title="${AUTO_TIP}">Automatic</span>`:'')+(s.copyOf?`<span class="auto" title="${COPY_TIP}">Copy</span>`:'');
 function needs(s){
-  if(s.auto)return ''; // nobody is waiting on an automatic session
+  if(s.auto||s.copyOf)return ''; // nobody is waiting on an automatic session or on a copy
   const age=Date.now()-s.mtime;if(age>NEED_MS)return '';
   if(s.state==='question')return 'Claude asked you a question';
   if(s.state==='plan')return 'Claude wants you to approve a plan';
@@ -69,7 +74,7 @@ function renderTree(){
 }
 function treeItem(s){const need=needs(s);
   return `<li><a class="ts" href="#${esc(s.id)}" data-id="${esc(s.id)}" title="${esc(s.title)} · ${plural(s.prompts,'message')} · last active ${esc(new Date(s.mtime).toLocaleString())}"${s.id===cur?' aria-current="page"':''}>
-    <span class="t">${esc(s.title)}</span>${s.auto?`<span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isWorking(s)?'<span class="pulse" title="Claude is working"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
+    <span class="t">${esc(s.title)}</span>${tags(s)}${need?`<span class="needs" title="${esc(need)}">Needs you</span>`:`${isWorking(s)?'<span class="pulse" title="Claude is working"></span>':''}<time datetime="${new Date(s.mtime).toISOString()}">${esc(stamp(s.mtime))}</time>`}</a></li>`}
 function saveFolders(){store.set('openFolders',JSON.stringify([...openFolders]));renderTree()}
 function toggleFolder(p,force){(force??!openFolders.has(p))?openFolders.add(p):openFolders.delete(p);saveFolders()}
 function revealFolder(p){if(p&&!openFolders.has(p))toggleFolder(p,true);else renderTree();

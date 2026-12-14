@@ -1,10 +1,10 @@
 /* ---------- Overview ---------- */
 let glance=null; // your setup at a glance, loaded once per visit to the overview
 function renderHome(){
-  const list=shown(),yours=list.filter(s=>!s.auto),fs=folderList(),msgs=yours.reduce((a,s)=>a+s.prompts,0),live=yours.filter(isWorking).length,h=new Date().getHours();
+  const list=shown(),yours=list.filter(s=>!s.auto&&!s.copyOf),fs=folderList(),msgs=yours.reduce((a,s)=>a+s.prompts,0),live=yours.filter(isWorking).length,h=new Date().getHours();
   const greet=h<5?'Good night':h<12?'Good morning':h<18?'Good afternoon':'Good evening',waiting=list.filter(needs);
   const row=s=>`<li style="--h:${hue(folderOf(s))}"><a class="rmain" href="#${esc(s.id)}">
-      <span class="rtop"><span class="sw"></span>${esc(baseName(folderOf(s)))} · ${esc(ago(s.mtime))}${isWorking(s)?' <span class="live">Working</span>':''}${s.auto?` <span class="auto" title="${AUTO_TIP}">Automatic</span>`:''}</span>
+      <span class="rtop"><span class="sw"></span>${esc(baseName(folderOf(s)))} · ${esc(ago(s.mtime))}${isWorking(s)?' <span class="live">Working</span>':''}${tags(s)?' '+tags(s):''}</span>
       <span class="rt">${esc(s.title)}</span><span class="rl">${esc(s.lastPrompt||s.firstPrompt||'No messages')}</span></a>
       <button class="iconbtn" data-act="copy" data-copy="${esc(resumeCmd(s))}" title="Copy resume command" aria-label="Copy resume command for ${esc(s.title)}">${ICON_TERM}</button></li>`;
   $('home').innerHTML=`<div class="home-in">

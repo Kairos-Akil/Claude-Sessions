@@ -10,7 +10,8 @@ function showSettings(){
       <div class="prow"><span>Theme</span><div class="seg" role="group" aria-label="Theme">${[['system','System'],['light','Light'],['dark','Dark'],['oled','OLED']].map(([k,l])=>`<button data-set-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join('')}</div></div>
       <div class="prow"><span>Text size</span><div class="seg" role="group" aria-label="Text size">${Object.keys(SIZES).map(k=>`<button data-set-size="${k}" aria-pressed="${k===size}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div></div></section>
     <section class="pref"><h3>Sessions</h3>
-      <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label></section>
+      <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label>
+      <label class="check"><input type="checkbox" name="pref" value="showCopies"${showCopies()?' checked':''}><span>Show copies left behind by resuming<small>Resuming a session can save the conversation again under a new id and leave the old file behind. Claude Code's <code>/resume</code> hides these copies. They're labelled Copy. The Usage page counts them only once.</small></span></label></section>
     <section class="pref"><h3>Reading</h3>
       <label class="check"><input type="checkbox" name="pref" value="resume"${store.get('resume')!=='0'?' checked':''}><span>Reopen sessions where I left off<small>Otherwise a session opens at its first message. Sessions that are active right now always open at the end.</small></span></label></section>
     <section class="pref"><h3>Notifications</h3>
@@ -23,7 +24,7 @@ function showSettings(){
 async function setPref(input){
   const k=input.value;
   if(k==='resume'){store.set('resume',input.checked?'1':'0');return}
-  if(k==='showAuto'){store.set('showAuto',input.checked?'1':'0');renderTree();if(!cur&&!$('home').classList.contains('hidden'))renderHome();return}
+  if(k==='showAuto'||k==='showCopies'){store.set(k,input.checked?'1':'0');renderTree();if(!cur&&!$('home').classList.contains('hidden'))renderHome();return}
   if(!input.checked){store.set(k,'0');return}
   // Notifications need the browser's permission first
   let perm='Notification' in window?Notification.permission:'unsupported';

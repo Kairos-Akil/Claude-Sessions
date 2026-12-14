@@ -62,7 +62,8 @@ function summarize(file, mtime) {
   // sharing a message id and the same usage numbers, so each message id is counted once.
   const usage = { days: {} }, seen = new Set();
   const day = t => (usage.days[dayKey(t)] ??= { prompts: 0, out: 0, read: 0, replies: 0, h: Array(24).fill(0), m: {} }); // h = your messages per hour of day, m = tokens Claude wrote per model
-  let last = null;
+  let last = null, leaf = '';
+  const msgs = new Set(); // ids of the messages in this file, to spot sessions that are copies of another (see sessions())
   for (const l of fs.readFileSync(file, 'utf8').split('\n')) {
     if (!l) continue;
     let j; try { j = JSON.parse(l); } catch { continue; }
@@ -73,6 +74,7 @@ function summarize(file, mtime) {
     if (j.type === 'ai-title') info.title = String(j.aiTitle || '');
     if (j.type === 'custom-title') info.custom = String(j.customTitle || '');
     if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) last = j;
+    if ((j.type === 'user' || j.type === 'assistant') && typeof j.uuid === 'string') { msgs.add(j.uuid); leaf = j.uuid; }
     const ts = Date.parse(j.timestamp) || 0;
     if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') {
       info.model = j.message.model;
@@ -93,7 +95,7 @@ function summarize(file, mtime) {
   info.state = stateOf(last);
   // Started by a program (Agent SDK, e.g. a plugin's background review) instead of by you in the terminal ("cli")
   info.auto = /^sdk/.test(info.entry || '');
-  cache.set(file, { mtime, info, usage });
+  cache.set(file, { mtime, info, usage, msgs, leaf });
   return info;
 }
 
@@ -115,15 +117,30 @@ function sessionInfo(p, f) {
   s.cwd ||= decodeProject(p); // sessions that never recorded a folder
   return s;
 }
+// Resuming a session can save the conversation again under a new id: the new file copies every message so far and
+// carries on, the old file stays behind. Claude Code's /resume list hides the old one; here it's marked (copyOf: the
+// session that holds the whole conversation), hidden unless you switch it on in Settings, and counted once on Usage.
+// A copy: its last message is also in another session of the same folder that goes on past it. Of two files with the
+// same last message, the one with the bigger id counts as the copy.
+function copyOf(s, others) {
+  const me = cache.get(s.file); if (!me?.leaf) return '';
+  return others.find(t => {
+    const o = t !== s && cache.get(t.file);
+    return o && o.msgs.has(me.leaf) && (o.leaf !== me.leaf || t.id < s.id);
+  })?.id || '';
+}
+function projectSessions(p) {
+  const here = [];
+  for (const f of (() => { try { return fs.readdirSync(path.join(PROJ, p)); } catch { return []; } })()) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) here.push(s); }
+  for (const s of here) { const c = copyOf(s, here); if (c) s.copyOf = c; }
+  return here;
+}
 function sessions() {
-  const out = [];
-  for (const p of projectDirs())
-    for (const f of (() => { try { return fs.readdirSync(path.join(PROJ, p)); } catch { return []; } })()) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) out.push(s); }
-  return out.sort((a, b) => b.mtime - a.mtime);
+  return projectDirs().flatMap(projectSessions).sort((a, b) => b.mtime - a.mtime);
 }
 function find(id) {
   if (!ID_RE.test(id || '')) return null;
-  for (const p of projectDirs()) if (fs.existsSync(path.join(PROJ, p, id + '.jsonl'))) return sessionInfo(p, id + '.jsonl');
+  for (const p of projectDirs()) if (fs.existsSync(path.join(PROJ, p, id + '.jsonl'))) return projectSessions(p).find(s => s.id === id) || null;
   return null;
 }
 
@@ -177,6 +194,7 @@ function subagentFile(s, agent) {
 function usageTotals() {
   const days = Object.create(null), projects = Object.create(null); // keyed by data from transcripts, so no prototype
   for (const s of sessions()) {
+    if (s.copyOf) continue; // everything in it is also in the session it was copied into
     const us = cache.get(s.file)?.usage; if (!us) continue;
     const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: Object.create(null) };
     for (const [d, v] of Object.entries(us.days)) {
