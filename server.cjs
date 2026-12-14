@@ -82,7 +82,7 @@ async function handle(req, res) {
     case '/api/sessions': return send(res, 200, sessions());
     case '/api/usage': return send(res, 200, usageTotals());
     // Not called "stat": ad and tracker blockers (uBlock Origin, DuckDuckGo, Brave) block addresses like /api/stat
-    case '/api/latest': { const s = session(); return send(res, 200, { size: s.size, mtime: s.mtime, state: s.state }); } // polled while a session is open
+    case '/api/latest': { const s = session(); return send(res, 200, { size: s.size, mtime: s.mtime, state: s.state, proc: s.proc, procSince: s.procSince }); } // polled while a session is open
     case '/api/session': { const s = session(); return send(res, 200, { ...s, subagents: subagents(s), ...await readSession(s.file) }); }
     case '/api/new': { // what a session added after byte "from" (live updates while it's open)
       const s = session(), from = Number(u.searchParams.get('from'));

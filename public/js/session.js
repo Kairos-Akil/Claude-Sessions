@@ -16,18 +16,30 @@ let posReady=false; // false while a session is being opened, so the opening scr
 function savePos(id,n){delete positions[id];if(n>1)positions[id]=n;const k=Object.keys(positions);if(k.length>300)delete positions[k[0]];store.set('positions',JSON.stringify(positions))}
 // A message that's still being answered: instead of the conversation just stopping, say what Claude is doing right now,
 // with the time so far. It turns into "Worked for …" once Claude is done, or once the session goes quiet (a closed terminal).
-const WAITING={question:'Waiting for your answer',plan:'Waiting for you to approve the plan'};
+const WAITING={question:'Waiting for your answer',plan:'Waiting for you to approve the plan',permission:'Waiting for your permission'};
 let runTimer=0;
+// Time Claude spent waiting for you in the current turn. Like the terminal's timer, the page's timer stops meanwhile.
+// Claude Code says when it started and stopped waiting (procSince); a wait from before the page was open isn't known.
+let pause={turn:0,ms:0,since:0};
+function trackPause(h,s,waiting){
+  if(pause.turn!==h.turnStart)pause={turn:h.turnStart,ms:0,since:0};
+  if(waiting){if(!pause.since)pause.since=s.procSince||Date.now()}
+  else if(pause.since){const end=s.procSince>pause.since&&s.procSince<=Date.now()?s.procSince:Date.now();pause.ms+=end-pause.since;pause.since=0}
+}
+// The tool Claude wants to use: the last one it asked for
+function pendingTool(){for(let i=lines.length-1;i>=0;i--){const c=lines[i].type==='assistant'&&lines[i].message?.content;if(Array.isArray(c)){const b=c.filter(x=>x?.type==='tool_use').at(-1);if(b)return b.name}}return ''}
 function showRunning(s){
   clearInterval(runTimer);$('running')?.remove();
   const h=mainR.hist;if(!h.turnStart)return;
-  const st=s.state||'working';
+  const st=s.state||'working',live=s.proc?s.proc!=='idle':isLive(s);
+  trackPause(h,s,!!WAITING[st]);
   // done: Claude Code marked the turn as finished. Not live: the session went quiet without finishing (a closed terminal).
-  if(!WAITING[st]&&(st==='done'||!isLive(s))){R=mainR;endTurn();return}
+  if(!WAITING[st]&&(st==='done'||!live)){R=mainR;endTurn();return}
   const d=mainR.col.appendChild(el('div','running'));d.id='running';d.setAttribute('role','status');d.dataset.act='latest';d.title='Go to the end';
-  if(WAITING[st]){d.innerHTML=`<span class="dot"></span><span>${WAITING[st]}</span>`;return}
-  const say=st==='tool'?'Running a tool or waiting for your permission':'Claude is working';
-  const tick=()=>{d.innerHTML=`<span class="dot"></span><span>${say} · <b>${dur(Date.now()-h.turnStart)}</b></span>`};
+  if(WAITING[st]){const t=st==='permission'&&pendingTool();d.classList.add('wait');
+    d.innerHTML=`<span class="dot"></span><span>${WAITING[st]}${t?` to use <b>${esc(t)}</b>`:''}</span>`;return}
+  const say=st==='tool'?s.proc?'Running a tool':'Running a tool or waiting for your permission':'Claude is working';
+  const tick=()=>{d.innerHTML=`<span class="dot"></span><span>${say} · <b>${dur(Math.max(0,Date.now()-h.turnStart-pause.ms))}</b></span>`};
   tick();runTimer=setInterval(tick,1000);
 }
 async function openS(id,msg=0){

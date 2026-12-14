@@ -21,7 +21,9 @@ function needs(s){
   const age=Date.now()-s.mtime;if(age>NEED_MS)return '';
   if(s.state==='question')return 'Claude asked you a question';
   if(s.state==='plan')return 'Claude wants you to approve a plan';
-  if(s.state==='tool'&&age>STUCK_MS)return 'Claude may be waiting for your permission';
+  if(s.state==='permission')return 'Claude needs your permission';
+  // Without a status from Claude Code itself, a tool that has been running a while may be waiting for permission
+  if(s.state==='tool'&&!s.proc&&age>STUCK_MS)return 'Claude may be waiting for your permission';
   return '';
 }
 // Desktop notifications (switch them on in Settings). They work while this page is open, also in a background tab.

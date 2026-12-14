@@ -1,6 +1,6 @@
 // Reading sessions: the list with titles and state, one session's transcript, its subagents, and usage numbers
 const fs = require('fs'), path = require('path');
-const { PROJ, ID_RE, isDir } = require('./paths.cjs');
+const { CLAUDE, PROJ, ID_RE, isDir } = require('./paths.cjs');
 
 // Text Claude Code puts in the user turn that you didn't type
 const INJECTED = /^\s*(<(local-command-|command-(name|message|args)|system-reminder|task-notification|user-prompt-submit-hook)|\[Request interrupted)/;
@@ -129,14 +129,47 @@ function copyOf(s, others) {
     return o && o.msgs.has(me.leaf) && (o.leaf !== me.leaf || t.id < s.id);
   })?.id || '';
 }
-function projectSessions(p) {
+
+// What a running Claude Code is doing right now. Each terminal session keeps a small status file in
+// ~/.claude/sessions/<pid>.json: status busy, idle or waiting; waitingFor, e.g. "permission prompt"; and statusUpdatedAt,
+// when that status began. The transcript can't tell these apart: while Claude Code waits for your permission, nothing
+// is written to it. Only these files are read (never the .key files next to them), and only for processes still running.
+const RUN_DIR = path.join(CLAUDE, 'sessions');
+const alive = pid => { if (!Number.isSafeInteger(pid) || pid <= 0) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+function running() {
+  const m = new Map();
+  let files; try { files = fs.readdirSync(RUN_DIR); } catch { return m; }
+  for (const f of files) {
+    if (!/^\d+\.json$/.test(f)) continue;
+    let j; try { j = JSON.parse(fs.readFileSync(path.join(RUN_DIR, f), 'utf8')); } catch { continue; }
+    if (!j || typeof j.sessionId !== 'string' || !['busy', 'idle', 'waiting'].includes(j.status) || !alive(j.pid)) continue;
+    const r = { status: j.status, waitingFor: typeof j.waitingFor === 'string' ? j.waitingFor : '', since: Number(j.statusUpdatedAt) || 0 };
+    if ((m.get(j.sessionId)?.since || -1) < r.since) m.set(j.sessionId, r);
+  }
+  return m;
+}
+// What Claude Code shows as waiting for your permission (a tool, a sandbox exception, a teammate's request, a goal)
+const PERMISSION = new Set(['permission prompt', 'sandbox request', 'worker request', 'goal proposal']);
+function withRun(s, run) {
+  const r = run.get(s.id); if (!r) return s;
+  s.proc = r.status; s.procSince = r.since; // procSince: when it started waiting, so the page's timer can leave that out
+  if (r.status === 'waiting' && s.state !== 'question' && s.state !== 'plan') {
+    if (PERMISSION.has(r.waitingFor)) s.state = 'permission';
+    else if (r.waitingFor === 'input needed') s.state = 'question'; // a question from an MCP server
+  }
+  if (r.status === 'idle' && (s.state === 'working' || s.state === 'tool')) s.state = 'done'; // e.g. stopped mid-tool
+  return s;
+}
+
+function projectSessions(p, run = running()) {
   const here = [];
-  for (const f of (() => { try { return fs.readdirSync(path.join(PROJ, p)); } catch { return []; } })()) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) here.push(s); }
+  for (const f of (() => { try { return fs.readdirSync(path.join(PROJ, p)); } catch { return []; } })()) if (f.endsWith('.jsonl')) { const s = sessionInfo(p, f); if (s) here.push(withRun(s, run)); }
   for (const s of here) { const c = copyOf(s, here); if (c) s.copyOf = c; }
   return here;
 }
 function sessions() {
-  return projectDirs().flatMap(projectSessions).sort((a, b) => b.mtime - a.mtime);
+  const run = running();
+  return projectDirs().flatMap(p => projectSessions(p, run)).sort((a, b) => b.mtime - a.mtime);
 }
 function find(id) {
   if (!ID_RE.test(id || '')) return null;

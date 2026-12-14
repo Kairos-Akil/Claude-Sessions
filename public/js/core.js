@@ -73,7 +73,9 @@ const folderOf=s=>s.cwd||s.project;
 const baseName=p=>{const t=tilde(p);return t==='~'?'Home':pathParts(t).pop()||t};
 const LIVE_MS=90e3; // a session file written to this recently is probably open in a terminal
 const isLive=s=>Date.now()-s.mtime<LIVE_MS;
-const isWorking=s=>isLive(s)&&(s.state==='working'||s.state==='tool'); // what the green dot means: Claude is busy right now
+// What the green dot means: Claude is busy right now. proc: what a running Claude Code says it's doing (busy, idle or
+// waiting); without it (an older Claude Code, or the terminal is closed), a recently written file counts as busy.
+const isWorking=s=>(s.proc?s.proc==='busy':isLive(s))&&(s.state==='working'||s.state==='tool');
 function tally(n){const cap=40;return `<span class="tally" aria-hidden="true">${'<i></i>'.repeat(Math.min(n,cap))}${n>cap?`<i class="more">+${n-cap}</i>`:''}</span>`}
 const ICON_TERM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 5 3 3-3 3M8 11h5"/></svg>';
 const ICON_MEM='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 2.5h8v11l-4-2.7-4 2.7z"/></svg>';
