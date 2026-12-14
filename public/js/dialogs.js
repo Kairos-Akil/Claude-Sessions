@@ -5,7 +5,7 @@ let chg=null; // {path, edits html, before/after data once loaded}
 function showChanges(p){
   const items=[];
   for(const m of lines){if(m.type!=='assistant'||!Array.isArray(m.message?.content))continue;
-    for(const b of m.message.content){const i=b?.input||{};if(b?.type!=='tool_use'||!EDIT_TOOLS.has(b.name)||(i.file_path||i.notebook_path)!==p)continue;
+    for(const b of m.message.content){const i=b?.input||{};if(b?.type!=='tool_use'||!EDIT_TOOLS.has(b.name)||(i.file_path||i.notebook_path)!==p||RA?.bad.has(b.id))continue; // rejected or failed: nothing changed
       const ts=Date.parse(m.timestamp)||0;
       const body=b.name==='Write'?diff('',i.content):b.name==='MultiEdit'?(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>'):b.name==='Edit'?diff(i.old_string,i.new_string):esc(JSON.stringify(i,null,2));
       items.push(`<div class="change"><h3>${b.name==='Write'?'Wrote the whole file':b.name}<span>${ts?esc(when(ts)):''}</span><button class="btn small" data-act="jump" data-id="${esc(b.id)}" style="margin-left:auto">Show in conversation</button></h3><pre class="code">${body}</pre></div>`)}}

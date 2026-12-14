@@ -14,6 +14,7 @@ body:not(.reading) #rail,body.rail-hidden #rail{display:none}
 .rrow .p small{color:var(--muted);font-size:var(--fs-2xs);margin-left:.3rem}
 .rrow .n{font-size:var(--fs-2xs);color:var(--muted);white-space:nowrap}
 .rrow .plus{color:var(--ok)}.rrow .minus{color:var(--err)}
+.rrow .bycmd{font-style:italic}
 .rrow.bad .p{color:var(--err)}
 .rrow code{font-size:var(--fs-2xs)}
 .ctxbox{padding:0 .45rem .2rem}
