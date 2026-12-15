@@ -1,33 +1,51 @@
 /* ---------- Usage ---------- */
 #usage{flex:1;overflow:auto}
+.usage-in{padding-bottom:4rem}
 .u-top{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .u-top h1{font:500 1.75rem/1.2 var(--serif);margin:0 auto 0 0}
 .u-upd.fresh{animation:fresh 1.8s ease-out}
 @keyframes fresh{0%,45%{color:var(--ok)}}
 .u-upd{font-size:var(--fs-xs);color:var(--muted)}
-.unote{font-size:var(--fs-xs);color:var(--muted);margin:.7rem 0 1.1rem;max-width:60em;line-height:1.5}
-.unote code,.ucard>p code,.uhead p code{font-size:.95em}
-.ucard{position:relative;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:1rem 1.1rem 1.1rem;margin-bottom:.9rem;min-width:0}
-.ucard h2{font:600 var(--fs-base) var(--sans);margin:0 0 .1rem}
-.ucard>p,.uhead p{margin:0 0 1.4rem;font-size:var(--fs-xs);color:var(--muted)}
-.uhead{display:flex;justify-content:space-between;align-items:flex-start;gap:.3rem .8rem;flex-wrap:wrap;margin-bottom:1.1rem}
-.uhead p{margin:0}
-.seg.small{flex-wrap:wrap;max-width:100%}
-.seg.small button{font-size:var(--fs-xs);padding:.25rem .55rem;white-space:nowrap}
-.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem}
+.unote{font-size:var(--fs-xs);color:var(--muted);margin:.8rem 0 0;max-width:62em;line-height:1.5}
+.usage-in code{font-size:.95em}
 
-/* Tiles: the headline numbers */
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.6rem;margin-bottom:.9rem}
-.tile{display:flex;flex-direction:column;gap:.15rem;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:.8rem .95rem;min-width:0}
-.t-name{font-size:var(--fs-xs);color:var(--muted)}
-.t-big{font:500 1.65rem/1.15 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
-.t-big small{font:400 var(--fs-xs) var(--sans);color:var(--muted)}
-.t-small{font-size:var(--fs-xs);color:var(--ink-2);line-height:1.4}
-.t-small .link{font-size:inherit}
+/* Sections: one topic each, with room around them so unrelated things don't pile up */
+.usec{margin-top:2.8rem}
+.usec:first-of-type{margin-top:2rem}
+.sh{font:500 1.3rem/1.25 var(--serif);margin:0 0 .2rem}
+.sp,.uhead p{font-size:var(--fs-sm);color:var(--muted);margin:0 0 1rem}
+.uhead{display:flex;justify-content:space-between;align-items:flex-end;gap:.4rem 1rem;flex-wrap:wrap;margin-bottom:1rem}
+.uhead p{margin:0}
+.since{color:var(--muted);font-weight:400}
+.ucard{position:relative;background:var(--raise);border:1px solid var(--rule);border-radius:var(--r);padding:1.15rem 1.25rem 1.25rem;margin-bottom:1rem;min-width:0}
+.ucard h3{font:600 var(--fs-base) var(--sans);margin:0 0 .15rem}
+.ucard h3+p,.ucard>p{margin:0 0 1.3rem;font-size:var(--fs-xs);color:var(--muted)}
+.ucard>h3:not(:first-child){margin-top:1.6rem}
+.ugrid{display:grid;grid-template-columns:1fr 1fr;gap:0 1rem}
+.seg.small{flex-wrap:wrap;max-width:100%}
+.seg.small button{font-size:var(--fs-xs);padding:.25rem .6rem;white-space:nowrap}
+
+/* The headline: one big number, one line that explains it, and its chart */
+.bignum{font:500 2.6rem/1.1 var(--serif);font-variant-numeric:tabular-nums;color:var(--ink)}
+.bignum small{font:400 var(--fs-sm) var(--sans);color:var(--muted);margin-left:.45rem}
+.bigsub{font-size:var(--fs-md);color:var(--ink-2);margin:.4rem 0 1.4rem;max-width:48em}
+.bigsub b{color:var(--ink);font-weight:600}
+.fun{font-size:var(--fs-xs);color:var(--muted);margin:1rem 0 0}
+.valtop{margin-bottom:1.2rem}
+
+/* Facts: a row of small numbers (instead of big tiles) */
+.facts{display:flex;flex-wrap:wrap;gap:.6rem 2.2rem;margin:0 0 1.1rem;padding:0 .1rem}
+.fact{display:flex;flex-direction:column;gap:.05rem}
+.fact b{font:500 1.25rem/1.2 var(--serif);color:var(--ink);font-variant-numeric:tabular-nums}
+.fact b small{font:400 var(--fs-xs) var(--sans);color:var(--muted)}
+.fact span{font-size:var(--fs-xs);color:var(--muted)}
+.fact .plus{color:var(--ok)}.fact .minus{color:var(--err)}
 
 /* Bars: at most 24px wide, rounded at the data end, square on the baseline; stacked parts 2px apart */
-.bars{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;height:8.5rem;border-bottom:1px solid var(--rule-2);position:relative}
-.bar{flex:0 1 24px;min-width:2px;height:100%;display:flex;align-items:flex-end}
+.bars{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;height:8rem;border-bottom:1px solid var(--rule-2);position:relative;margin-top:1rem}
+.bars.tall{height:12rem}
+.bars.short{height:4.2rem}
+.bar{flex:0 1 24px;min-width:2px;height:100%;display:flex;align-items:flex-end;border-radius:4px 4px 0 0}
 .bar .stack{display:flex;flex-direction:column-reverse;width:100%;height:100%}
 .bar .stack i{display:block;width:100%;background:var(--chart);flex:none}
 .bar .stack i+i{border-bottom:2px solid var(--raise)}
@@ -35,68 +53,92 @@
 .bar:hover .stack i{filter:brightness(1.12)}
 .bar.est .stack i,.stack i.est{opacity:.45} /* estimated from /stats */
 .bar.nodata{border-bottom:2px dotted var(--rule-2)}
-.ymax{position:absolute;top:0;left:0;transform:translateY(-120%);font-size:var(--fs-2xs);color:var(--muted)}
+/* The scale: a dashed line at the height of the tallest bar, its value written on it */
+.ymax{position:absolute;top:0;left:0;right:0;border-top:1px dashed var(--rule-2);pointer-events:none}
+.ymax em{position:absolute;left:0;bottom:.15rem;font:var(--fs-2xs)/1 var(--sans);font-style:normal;color:var(--muted);white-space:nowrap}
+.bars:not(.short){margin-top:1.4rem}
+.bars.short{margin-top:1.3rem}
 .xlab{display:flex;justify-content:space-between;font-size:var(--fs-2xs);color:var(--muted);margin-top:.35rem}
+.xlab b{display:block;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:center} /* a value under its label */
+.xlab span{text-align:center}
 .mbars{height:7rem}
-.planline{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink-2);z-index:1;pointer-events:none}
-.planline span{position:absolute;right:0;bottom:.2rem;font-size:var(--fs-2xs);color:var(--ink-2);background:var(--raise);padding:0 .25rem}
-.wdays{margin-top:1.6rem}
-.wdays .bars{height:5rem}
+/* Your plan's price: a line across the bars, its label in a margin of its own on the right, so it never covers a bar */
+.mbars{padding-right:4.6rem}
+.mbars+.xlab{padding-right:4.6rem}
+.planline{position:absolute;left:0;right:4.3rem;border-top:1.5px dashed var(--ink-2);z-index:1;pointer-events:none}
+.planline span{position:absolute;left:calc(100% + .45rem);top:0;transform:translateY(-50%);font-size:var(--fs-2xs);line-height:1;color:var(--ink-2);white-space:nowrap}
 
-/* Model families (colours in base.css) */
+/* Over time: small charts on the same days; hovering a day marks it in all of them */
+.mrow+.mrow{margin-top:1.5rem}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;font-size:var(--fs-sm);color:var(--ink-2)}
+.mhead b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.mult .bars{margin-top:1.1rem}
+.mult .bar.hi{background:var(--hover)}
+.mult .bar.hi .stack i{filter:brightness(1.15)}
+
+/* Model families (colours in base.css) and token types (one hue, light to dark) */
 .f-opus{background:var(--f-opus)!important}.f-sonnet{background:var(--f-sonnet)!important}.f-fable{background:var(--f-fable)!important}
 .f-haiku{background:var(--f-haiku)!important}.f-mythos{background:var(--f-mythos)!important}.f-other{background:var(--f-other)!important}
-.fdot{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;flex:none;vertical-align:-.02rem;margin-right:.35rem}
+.s-cr{background:color-mix(in srgb,var(--chart) 25%,var(--raise))!important}
+.s-cw{background:color-mix(in srgb,var(--chart) 50%,var(--raise))!important}
+.s-inp{background:color-mix(in srgb,var(--chart) 72%,var(--raise))!important}
+.s-out{background:var(--chart)!important}
+.s-unk{background:var(--f-other)!important;opacity:.5}
+.fdot{display:inline-block;width:.6rem;height:.6rem;border-radius:2px;flex:none;vertical-align:-.02rem;margin-right:.4rem}
 .estdot{background:var(--chart);opacity:.45}
-.ulegend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;font-size:var(--fs-xs);color:var(--ink-2);margin:0 0 1.4rem}
+.ulegend{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;font-size:var(--fs-xs);color:var(--ink-2)}
 
-/* Calendar: a column per week, a row per weekday; darker = more activity */
-.heat{display:grid;grid-template-rows:repeat(7,.8rem);grid-auto-flow:column;grid-auto-columns:.8rem;gap:3px;overflow-x:auto;padding-bottom:.2rem}
-.hc{display:block;width:.8rem;height:.8rem;border-radius:2px}
-.hc.pad{visibility:hidden}
+/* Calendar: a block per month (a column per week, a row per weekday), with a gap between months */
+.cal{display:flex;gap:.9rem;overflow-x:auto;padding-bottom:.3rem}
+.cal-wd,.cal-g{display:grid;grid-template-rows:repeat(7,.78rem);gap:3px}
+.cal-wd{grid-template-rows:1.1rem repeat(7,.78rem);font-size:var(--fs-2xs);color:var(--muted);line-height:.78rem;flex:none}
+.cal-m{display:flex;flex-direction:column;flex:none}
+.cal-l{font-size:var(--fs-2xs);color:var(--muted);height:1.1rem;white-space:nowrap}
+.cal-g{grid-auto-columns:.78rem;grid-auto-flow:column}
+.hc{display:block;width:.78rem;height:.78rem;border-radius:2px}
 .hc.l0{background:var(--sunk);box-shadow:inset 0 0 0 1px var(--rule)}
 .hc.l1{background:color-mix(in srgb,var(--chart) 28%,var(--raise))}
 .hc.l2{background:color-mix(in srgb,var(--chart) 52%,var(--raise))}
 .hc.l3{background:color-mix(in srgb,var(--chart) 76%,var(--raise))}
 .hc.l4{background:var(--chart)}
-.heat .hc:hover{outline:2px solid var(--ink-2);outline-offset:1px}
-.heat-key{display:flex;align-items:center;gap:3px;font-size:var(--fs-2xs);color:var(--muted);margin-top:.6rem}
+.cal .hc:hover{outline:2px solid var(--ink-2);outline-offset:1px}
+.heat-key{display:flex;align-items:center;justify-content:flex-end;gap:3px;font-size:var(--fs-2xs);color:var(--muted);margin-top:.8rem}
 .heat-key span:first-child{margin-right:.3rem}.heat-key span:last-child{margin-left:.3rem}
 
-/* Where the tokens go: two part-to-whole bars, the same parts in the same colours (one hue, light to dark) */
+/* Tables (models, folders, sessions), like the Console's breakdowns */
+.tablecard{padding:.4rem .4rem .6rem;overflow-x:auto}
+.tablecard h3{padding:.75rem .85rem .2rem}
+.tablecard .fun{padding:0 .85rem .3rem}
+.utable{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.utable th{font-size:var(--fs-xs);font-weight:500;color:var(--muted);text-align:left;padding:.6rem .85rem;white-space:nowrap}
+.utable td{padding:.55rem .85rem;border-top:1px solid var(--rule);color:var(--ink-2);white-space:nowrap}
+.utable td:first-child{color:var(--ink);max-width:22rem;overflow:hidden;text-overflow:ellipsis}
+.utable .n{text-align:right;font-variant-numeric:tabular-nums}
+.utable .bar-c{width:22%;min-width:7rem}
+.utable .bar-c small{margin-left:.4rem;color:var(--muted)}
+.utable .sw{margin-right:.45rem}
+.mini{display:inline-block;width:calc(100% - 3rem);height:.45rem;background:var(--sunk);border-radius:4px;vertical-align:middle;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--chart);border-radius:4px}
+.utable a.stitle{color:var(--ink);text-decoration:none}.utable a.stitle:hover{text-decoration:underline}
+.ucard h3+.bars,.valtop+h3+.bars{margin-top:1.7rem}
+
+/* Where the cost comes from: two part-to-whole bars with the same parts */
 .segrow{display:grid;grid-template-columns:3.5rem 1fr auto;gap:.7rem;align-items:center;margin-bottom:.55rem;font-size:var(--fs-sm)}
 .segname{color:var(--muted);font-size:var(--fs-xs)}
 .segtot{font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .segbar{display:flex;gap:2px;height:1.75rem}
 .sg{display:flex;align-items:center;justify-content:center;font-size:var(--fs-2xs);font-weight:600;color:var(--ink);border-radius:4px;min-width:3px;overflow:hidden;white-space:nowrap}
-.s-cr{background:color-mix(in srgb,var(--chart) 25%,var(--raise))}
-.s-cw{background:color-mix(in srgb,var(--chart) 50%,var(--raise))}
-.s-inp{background:color-mix(in srgb,var(--chart) 72%,var(--raise))}
-.s-out{background:var(--chart);color:#fff}
-.seglegend{margin:.8rem 0 0;flex-direction:column;gap:.3rem}
+.sg.s-out{color:#fff}
+.seglegend{margin:1rem 0 0;flex-direction:column;gap:.35rem}
 .seglegend b{font-weight:600;color:var(--ink)}
-.fun{font-size:var(--fs-xs);color:var(--muted);margin:.9rem 0 0}
 
-/* Horizontal bars: models, projects, tools */
-.hbars{display:flex;flex-direction:column;gap:.5rem}
-.hrow{display:grid;grid-template-columns:minmax(5rem,10rem) 1fr auto;gap:.7rem;align-items:center;font-size:var(--fs-sm)}
+/* Horizontal bars: tools, value per model */
+.hbars{display:flex;flex-direction:column;gap:.55rem}
+.hrow{display:grid;grid-template-columns:minmax(5rem,11rem) 1fr auto;gap:.8rem;align-items:center;font-size:var(--fs-sm)}
 .hrow .lab{display:flex;align-items:center;gap:.4rem;min-width:0}
 .hrow .lab span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hrow .lab .fdot{margin-right:0}
 .hrow .track{height:.6rem}
 .hrow .track i{display:block;height:100%;background:var(--chart);border-radius:0 4px 4px 0;min-width:2px}
 .hrow .val{color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ukv{display:grid;grid-template-columns:auto 1fr;gap:.4rem .9rem;margin:1.2rem 0 0;padding-top:.9rem;border-top:1px solid var(--rule);font-size:var(--fs-sm)}
-.ukv dt{color:var(--muted)}.ukv dd{margin:0;color:var(--ink-2)}.ukv small{color:var(--muted)}
-.ukv .plus{color:var(--ok)}.ukv .minus{color:var(--err)}
-
-/* Top sessions */
-.toplist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.15rem;counter-reset:top}
-.toplist li{display:flex;align-items:center;gap:.7rem;counter-increment:top}
-.toplist li::before{content:counter(top);width:1rem;color:var(--muted);font-size:var(--fs-xs);text-align:right;flex:none}
-.tops{flex:1;min-width:0;display:flex;flex-direction:column;padding:.4rem .5rem;border-radius:var(--r-sm);text-decoration:none;color:inherit}
-.tops:hover{background:var(--hover)}
-.tt{font-size:var(--fs-sm);color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tm{font-size:var(--fs-xs);color:var(--muted)}
-.tv{font-variant-numeric:tabular-nums;color:var(--ink-2);font-size:var(--fs-sm)}
-@media (max-width:760px){.ugrid{grid-template-columns:1fr}}
+@media (max-width:760px){.ugrid{grid-template-columns:1fr}.bignum{font-size:2.1rem}.facts{gap:.6rem 1.4rem}}

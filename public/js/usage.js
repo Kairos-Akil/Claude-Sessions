@@ -3,7 +3,7 @@
 // (exact, per reply) and, for the days before the oldest transcript, from Claude Code's /stats cache (fewer details).
 // "API value" is what the same work would cost at API prices, with Claude Code's own price list.
 let usageData=null,usageAt=0,usagePeriod=store.get('usagePeriod')||'30';
-let usageMetric=store.get('usageMetric')||'val',projMetric=store.get('projMetric')||'prompts';
+let usageGroup=store.get('usageGroup')||'model'; // how the token chart is split: by model or by token type
 async function showUsage(){
   cur=null;view++;showView('usage');document.title='Usage · Claude Sessions';renderTree();
   if(!usageData)$('usage').innerHTML='<div class="home-in"><p class="note">Adding up your usage…</p></div>';
@@ -60,151 +60,171 @@ function streaks(U){
   return{now,best};
 }
 
+// The page is a column of sections, each about one thing: Tokens (the headline), Over time, Activity, Models,
+// Projects & sessions, Tools & work, and Value at the end (an estimate, kept apart from what you actually used).
+const TYPES=[['cr','Read from cache'],['cw','Written to cache'],['inp','New input'],['out','Written by Claude']];
 function renderUsage(){
-  const U=usageData,H=U.history,P=usagePeriod,today=midnight();
+  const U=usageData,H=U.history,P=usagePeriod,now=new Date(),today=midnight();
   const firstKey=[Object.keys(H?.days||{}).sort()[0],U.firstDay].filter(Boolean).sort()[0]||dkey(today);
-  const from=P==='all'?kt(firstKey):today-(+P-1)*DAY,days=dayRecords(U,from,today),nDays=days.length;
+  const from=P==='all'?kt(firstKey):new Date(now.getFullYear(),now.getMonth(),now.getDate()-(+P-1)).getTime();
+  const days=dayRecords(U,from,today),nDays=days.length;
   const hasHist=days.some(d=>d.src==='h'),since=U.firstDay?fmtDay(kt(U.firstDay),{day:'numeric',month:'short'}):'';
-  const sumOf=(f,src)=>days.reduce((a,d)=>a+((src&&d.src!==src)?0:(d[f]||0)),0);
-  const T={val:sumOf('val'),est:sumOf('est'),prompts:sumOf('prompts'),out:sumOf('out'),read:sumOf('read'),tok:sumOf('tok'),work:sumOf('work'),
-    think:days.reduce((a,d)=>a+(d.r?.think||0),0),active:days.filter(d=>d.act>0||d.prompts>0).length};
-  const S=streaks(U),pl=plan(),months=nDays/30.44,perMonth=T.val/Math.max(months,1/30.44);
-  const sessionsIn=U.sessions.map(s=>{let v=0,tk=0,w=0,pr=0;for(const d of days){const x=s.days[d.k];if(x){v+=x[0];tk+=x[1];w+=x[2];pr+=x[3]}}return{...s,val:v,tok:tk,work:w,prompts:pr}}).filter(s=>s.tok>0);
-  const nSessions=sessionsIn.length; // like your messages: counted from the transcripts
-  const label=P==='all'?'All time':`Last ${nDays} days`;
-
-  // --- tiles: the headline numbers
-  const tile=(name,big,small,tip)=>`<div class="tile"${tip?` data-tip="${esc(tip)}"`:''}><span class="t-name">${name}</span><span class="t-big">${big}</span><span class="t-small">${small}</span></div>`;
-  const tiles=[
-    tile('API value',money(T.val),pl?`${num(perMonth/pl.price,1)}× your ${esc(pl.name)} plan per month`:'<button class="link" data-act="settings">Set your plan</button> to compare',
-      `What this would cost at API prices${T.est?`, ${money(T.est)} of it estimated from /stats`:''}`),
-    tile('Your messages',T.prompts.toLocaleString(),`in ${plural(nSessions,'session')}${hasHist?` · counted since ${since}`:''}`),
-    tile('Claude wrote',tok(T.out)+' <small>tokens</small>',`≈ ${tok(Math.round(T.out*WORDS_PER_TOKEN))} words · ${T.out?Math.round(T.think/T.out*100):0}% thinking${hasHist?` · since ${since}`:''}`,'About ¾ of a word per token in English; German and code take more tokens per word'),
-    tile('Working time',T.work?dur(T.work):'–',`Claude busy answering · ${dur(T.work/Math.max(1,days.filter(d=>d.work>0).length))} per active day${hasHist?` · since ${since}`:''}`),
-    tile('Active days',`${T.active} <small>of ${nDays}</small>`,`streak ${plural(S.now,'day')} · longest ${S.best}`)].join('');
-
-  // --- value per month, with your plan's price as a line
-  const byMonth=new Map();for(const d of days){const m=d.k.slice(0,7),x=byMonth.get(m)||{val:0,est:0,t:d.t};x.val+=d.val;x.est+=d.est;byMonth.set(m,x)}
-  const mList=[...byMonth.values()],mMax=Math.max(1,pl?.price||0,...mList.map(m=>m.val));
-  const monthBars=`<div class="bars mbars" role="img" aria-label="API value per month">${pl?`<span class="planline" style="bottom:${pl.price/mMax*100}%"><span>${esc(pl.name)} ${money(pl.price)}</span></span>`:''}<span class="ymax">${money(mMax)}</span>
-    ${mList.map(m=>`<div class="bar" data-tip="${esc(`${fmtDay(m.t,{month:'long',year:'numeric'})}: ${money(m.val)} API value${m.est?` (${money(m.est)} estimated)`:''}${pl?` · ${num(m.val/pl.price,1)}× ${pl.name}`:''}`)}"><div class="stack">${m.est?`<i class="est" style="height:${m.est/mMax*100}%"></i>`:''}<i style="height:${(m.val-m.est)/mMax*100}%"></i></div></div>`).join('')}</div>
-    <div class="xlab">${mList.map(m=>`<span>${esc(fmtDay(m.t,{month:'short'}))}</span>`).join('')}</div>`;
-
-  // --- over time: one metric at a time, stacked by model family where it's about tokens or value
-  const MET={prompts:['Messages','Your messages'],out:['Written','Tokens Claude wrote'],read:['Read','Tokens Claude read (cache and new input)'],tok:['All tokens','All tokens'],val:['Value','API value'],work:['Time','Claude\'s working time']};
-  const M=MET[usageMetric]?usageMetric:'val',stacked=M!=='prompts'&&M!=='work',fmt=M==='val'?money:M==='work'?dur:M==='prompts'?n=>n.toLocaleString():tok;
-  const weekly=nDays>92,buckets=[];
-  for(const d of days){if(weekly&&buckets.length&&new Date(d.t).getDay()!==1){buckets.at(-1).ds.push(d)}else buckets.push({t:d.t,ds:[d]})}
-  const famsSeen=FAMS.filter(f=>days.some(d=>d.fam[f]));
-  const bv=b=>{const known=b.ds.filter(d=>d[M]!=null);if(!known.length)return null;const fam={};let total=0;
-    for(const d of known){total+=d[M]||0;if(stacked)for(const[f,x]of Object.entries(d.fam)){const v=M==='val'?x.val:M==='tok'?x.tok:M==='out'?x.out:x.read;fam[f]=(fam[f]||0)+(v||0)}}
-    // est: the bar is (mostly) an estimate; part: how much of it is estimated, for the tip
-    const part=M==='val'?b.ds.reduce((a,d)=>a+d.est,0):M==='tok'?b.ds.reduce((a,d)=>a+(d.h?.tok||0),0):0;
-    return{total,fam,est:b.ds.every(d=>d.src!=='t'),part}};
-  const bvals=buckets.map(bv),bMax=Math.max(1e-9,...bvals.map(v=>v?.total||0));
-  const overBars=`<div class="bars obars" role="img" aria-label="${esc(MET[M][1])} per ${weekly?'week':'day'}"><span class="ymax">${fmt(bMax)}</span>
-    ${buckets.map((b,i)=>{const v=bvals[i],when=(weekly?'Week of ':'')+fmtDay(b.t);
-      if(!v)return `<div class="bar nodata" data-tip="${esc(`${when}: not known (from before ${since}, /stats only keeps activity, tokens and value)`)}"></div>`;
-      const parts=stacked?FAMS.filter(f=>v.fam[f]>0).map(f=>`<i class="f-${f.toLowerCase()}" style="height:${v.fam[f]/bMax*100}%"></i>`).join(''):`<i style="height:${v.total/bMax*100}%"></i>`;
-      const tip=`${when}: ${fmt(v.total)} ${MET[M][1].toLowerCase()}${v.est?' (estimated from /stats)':v.part>0?` (${fmt(v.part)} of it estimated, from sessions deleted since)`:''}${stacked&&Object.keys(v.fam).length>1?' · '+FAMS.filter(f=>v.fam[f]>0).map(f=>`${f} ${fmt(v.fam[f])}`).join(' · '):''}`;
-      return `<div class="bar${v.est?' est':''}" data-tip="${esc(tip)}"><div class="stack">${parts}</div></div>`}).join('')}</div>
-    <div class="xlab">${(buckets.length>1?[buckets[0],buckets[Math.floor(buckets.length/2)],buckets.at(-1)]:buckets).map(b=>`<span>${esc(fmtDay(b.t))}</span>`).join('')}</div>`;
-  const legend=(stacked&&famsSeen.length>1?famsSeen.map(f=>`<span>${famDot(f)}${f}</span>`).join(''):'')+(hasHist&&(M==='val'||M==='tok')?'<span><span class="fdot estdot"></span>estimated, from /stats</span>':'');
-
-  // --- calendar: one square per day, darker = more activity
-  const lv=(()=>{const vals=days.map(d=>d.act).filter(v=>v>0).sort((a,b)=>a-b);const q=p=>vals[Math.floor((vals.length-1)*p)]||0;const c=[q(.25),q(.5),q(.75)];return v=>!v?0:v<=c[0]?1:v<=c[1]?2:v<=c[2]?3:4})();
-  const pad=(new Date(days[0].t).getDay()+6)%7,cells=[...Array(pad).fill(null),...days];
-  const heat=`<div class="heat" role="img" aria-label="Activity per day" style="--weeks:${Math.ceil(cells.length/7)}">${cells.map(d=>d?`<span class="hc l${lv(d.act)}" data-tip="${esc(`${fmtDay(d.t)}: ${d.act?`${d.act.toLocaleString()} transcript entries`:'no activity'}${d.prompts?` · ${plural(d.prompts,'message')} from you`:''}${d.val?` · ${money(d.val)}`:''}${d.src==='h'?' (from /stats)':''}`)}"></span>`:'<span class="hc pad"></span>').join('')}</div>
-    <div class="heat-key"><span>Less</span>${[0,1,2,3,4].map(l=>`<span class="hc l${l}"></span>`).join('')}<span>More</span></div>`;
-
-  // --- time of day and weekday (your messages; transcripts only)
-  const hours=Array(24).fill(0),wd=Array(7).fill(0);for(const d of days)if(d.T){d.T.h.forEach((n,i)=>hours[i]+=n);wd[(new Date(d.t).getDay()+6)%7]+=d.prompts}
-  const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-
-  // --- where the tokens go: volume and cost, split by what they're for
+  const sinceNote=hasHist?` <span class="since">(since ${esc(since)})</span>`:'';
+  const sum=f=>days.reduce((a,d)=>a+(d[f]||0),0);
   const R={inp:0,cw:0,cr:0,out:0,think:0,web:0},C=[0,0,0,0];for(const d of days)if(d.r){for(const k in R)R[k]+=d.r[k];d.cost.forEach((x,i)=>C[i]+=x)}
-  const vol=[['cr','Read from cache',R.cr],['cw','Written to cache',R.cw],['inp','New input',R.inp],['out','Written by Claude',R.out]],volT=vol.reduce((a,x)=>a+x[2],0)||1;
-  const cost=[['cr','Read from cache',C[2]],['cw','Written to cache',C[1]],['inp','New input',C[0]],['out','Written by Claude',C[3]]],costT=cost.reduce((a,x)=>a+x[2],0)||1;
-  const seg=(list,tot,f)=>`<div class="segbar">${list.filter(x=>x[2]>0).map(([k,n,v])=>{const pc=v/tot*100;return `<span class="sg s-${k}" style="flex-basis:${Math.max(pc,.6)}%" data-tip="${esc(`${n}: ${f(v)} (${num(pc,pc<1?1:0)}%)`)}">${pc>=9?`${num(pc,0)}%`:''}</span>`}).join('')}</div>`;
-  const pct=(v,t)=>num(v/t*100,v/t<.01?1:0)+'%';
+  const T={tok:sum('tok'),val:sum('val'),est:sum('est'),prompts:sum('prompts'),work:sum('work'),active:days.filter(d=>d.act>0||d.prompts>0).length};
+  const S=streaks(U),pl=plan(),label=P==='all'?'All time':`Last ${nDays} days`;
+  const pct=(v,t)=>t?num(v/t*100,v/t<.01&&v>0?1:0)+'%':'0%';
 
-  // --- models: every version used, with its value
+  // Long periods are drawn per week so the bars stay readable
+  const weekly=nDays>92,buckets=[];
+  for(const d of days){if(weekly&&buckets.length&&new Date(d.t).getDay()!==1)buckets.at(-1).ds.push(d);else buckets.push({t:d.t,ds:[d]})}
+  const whenOf=b=>(weekly?'Week of ':'')+fmtDay(b.t);
+  const xlab=`<div class="xlab" aria-hidden="true">${(buckets.length>1?[buckets[0],buckets[Math.floor(buckets.length/2)],buckets.at(-1)]:buckets).map(b=>`<span>${esc(fmtDay(b.t))}</span>`).join('')}</div>`;
+  // A bar chart over the buckets. parts(b): [{cls, v, name}] stacked bottom up, or null when it isn't known for that
+  // bucket (days before the oldest transcript only have what /stats keeps)
+  // The dashed line at the top marks the tallest bar, with its value and unit: the chart's scale
+  const yTop=(text)=>`<span class="ymax" aria-hidden="true"><em>${text}</em></span>`;
+  const barChart=(name,parts,fmt,size='',unit='')=>{
+    const vals=buckets.map(parts),max=Math.max(1e-9,...vals.map(v=>v?v.reduce((a,s)=>a+s.v,0):0)),fu=v=>fmt(v)+(unit?' '+unit:'');
+    return `<div class="bars ${size}" role="img" aria-label="${esc(name)}">${yTop(esc(fu(max)))}${buckets.map((b,i)=>{const v=vals[i];
+      if(!v)return `<div class="bar nodata" data-i="${i}" data-tip="${esc(`${whenOf(b)}: not known (before ${since}, /stats only keeps activity, tokens and value)`)}"></div>`;
+      const tot=v.reduce((a,s)=>a+s.v,0),est=b.ds.every(d=>d.src!=='t')&&b.ds.some(d=>d.src==='h'),shown=v.filter(s=>s.v>0);
+      const tip=`${whenOf(b)}: ${fu(tot)}${est?' (estimated from /stats)':''}${shown.length>1?' · '+shown.map(s=>`${s.name} ${fmt(s.v)}`).join(' · '):''}`;
+      return `<div class="bar${est?' est':''}" data-i="${i}" data-tip="${esc(tip)}"><div class="stack">${shown.map(s=>`<i${s.cls?` class="${s.cls}"`:''} style="height:${s.v/max*100}%"></i>`).join('')}</div></div>`}).join('')}</div>`};
+  const tokNum=n=>tok(n);
+
+  // ---- Tokens: the headline number, and the chart that explains it
+  const byModel=b=>{const f={};for(const d of b.ds)for(const[k,x]of Object.entries(d.fam))f[k]=(f[k]||0)+x.tok;return FAMS.map(k=>({cls:'f-'+k.toLowerCase(),v:f[k]||0,name:k}))};
+  const byType=b=>{const r={cr:0,cw:0,inp:0,out:0,unk:0};for(const d of b.ds){if(d.r){r.cr+=d.r.cr;r.cw+=d.r.cw;r.inp+=d.r.inp;r.out+=d.r.out}r.unk+=d.h?.tok||0}
+    return [...TYPES.map(([k,n])=>({cls:'s-'+k,v:r[k],name:n})),{cls:'s-unk',v:r.unk,name:'type unknown (/stats)'}]};
+  const group=usageGroup==='type'?'type':'model';
+  const famsSeen=FAMS.filter(f=>days.some(d=>d.fam[f]?.tok>0));
+  const legend=(group==='model'?famsSeen.map(f=>`<span>${famDot(f)}${f}</span>`):TYPES.map(([k,n])=>`<span><span class="fdot s-${k}"></span>${n}</span>`)).join('')
+    +(hasHist?(group==='type'?'<span><span class="fdot s-unk"></span>type unknown (from /stats)</span>':'<span><span class="fdot estdot"></span>estimated, from /stats</span>'):'');
+  const readAll=R.cr+R.cw+R.inp,words=Math.round(R.out*WORDS_PER_TOKEN);
+  const tokens=`<section class="usec">
+    <div class="uhead"><div><h2 class="sh">Tokens</h2><p>Everything Claude read and wrote${P==='all'?'':` in the ${esc(label.toLowerCase())}`}. Hover a bar for its numbers.</p></div>
+      <div class="seg small" role="group" aria-label="Split the bars by">${[['model','By model'],['type','By type']].map(([k,l])=>`<button data-ugroup="${k}" aria-pressed="${k===group}">${l}</button>`).join('')}</div></div>
+    <div class="ucard hero">
+      <div class="bignum">${tok(T.tok)}<small>tokens</small></div>
+      <p class="bigsub">${hasHist?`Since ${esc(since)}, `:''}Claude wrote <b>${tok(R.out)}</b>${R.out?` (${pct(R.think,R.out)} of it thinking)`:''} and read <b>${tok(readAll)}</b>, ${pct(R.cr,readAll)} of that from the cache.${hasHist?` Plus about <b>${tok(T.tok-readAll-R.out)}</b> in older, deleted sessions, from <code>/stats</code>.`:''}</p>
+      <div class="ulegend">${legend}</div>
+      ${barChart('Tokens per '+(weekly?'week':'day'),group==='model'?byModel:byType,tokNum,'tall','tokens')}${xlab}
+      ${words?`<p class="fun">About ${tok(words)} words written, roughly ${num(words/NOVEL_WORDS,words<NOVEL_WORDS*10?1:0)} novel${words>=NOVEL_WORDS*1.5?'s':''}. (A token is about ¾ of an English word; German and code need more tokens per word.)</p>`:''}
+    </div></section>`;
+
+  // ---- Over time: small charts on the same days, one per measure (different units, so never on one axis)
+  const one=(f,cls='')=>b=>{const known=b.ds.filter(d=>d[f]!=null);return known.length?[{v:known.reduce((a,d)=>a+d[f],0),cls,name:''}]:null};
+  const mult=[['Your messages',T.prompts.toLocaleString()+' in total',one('prompts'),n=>Math.round(n).toLocaleString(),'messages'],
+    ['Claude wrote',tok(R.out)+' tokens in total',one('out'),tokNum,'tokens'],['Claude read',tok(readAll)+' tokens in total',one('read'),tokNum,'tokens'],['Claude worked',dur(T.work)+' in total',one('work'),dur,'']];
+  const overtime=`<section class="usec"><h2 class="sh">Over time</h2><p class="sp">The same ${weekly?'weeks':'days'} in each chart; hover one to see it in all of them${hasHist?`. Before ${esc(since)} these aren't known`:''}.</p>
+    <div class="ucard mult">${mult.map(([n,tot,fn,fmt,unit])=>`<div class="mrow"><div class="mhead"><span>${n}</span><b>${tot}</b></div>${barChart(n+' per '+(weekly?'week':'day'),fn,fmt,'short',unit)}</div>`).join('')}${xlab}</div></section>`;
+
+  // ---- Activity: a calendar like GitHub's (a block per month), facts, and when you work
+  const lv=(()=>{const vals=days.map(d=>d.act).filter(v=>v>0).sort((a,b)=>a-b),q=p=>vals[Math.floor((vals.length-1)*p)]||0,c=[q(.25),q(.5),q(.75)];return v=>!v?0:v<=c[0]?1:v<=c[1]?2:v<=c[2]?3:4})();
+  const months=[];for(const d of days){const k=d.k.slice(0,7);let M=months.at(-1);if(!M||M.k!==k)months.push(M={k,t:d.t,ds:[]});M.ds.push(d)}
+  const wd=t=>(new Date(t).getDay()+6)%7;
+  const cal=`<div class="cal" role="img" aria-label="Activity per day"><div class="cal-wd" aria-hidden="true"><span></span>${['Mon','','Wed','','Fri','',''].map(w=>`<span>${w}</span>`).join('')}</div>
+    ${months.map((M,i)=>{const off=wd(M.ds[0].t);const first=new Date(M.t);
+      return `<div class="cal-m"><span class="cal-l">${esc(first.toLocaleDateString([],{month:'short',...(first.getMonth()===0||i===0?{year:'numeric'}:{})}))}</span><div class="cal-g">${M.ds.map((d,j)=>{const r=wd(d.t)+1,c=Math.floor((off+j)/7)+1;
+        return `<span class="hc l${lv(d.act)}" style="grid-area:${r}/${c}" data-tip="${esc(`${fmtDay(d.t)}: ${d.act?`${d.act.toLocaleString()} transcript entries`:'no activity'}${d.prompts?` · ${plural(d.prompts,'message')} from you`:''}${d.tok?` · ${tok(d.tok)} tokens`:''}${d.src==='h'?' (from /stats)':''}`)}"></span>`}).join('')}</div></div>`}).join('')}</div>
+    <div class="heat-key"><span>Less</span>${[0,1,2,3,4].map(l=>`<span class="hc l${l}"></span>`).join('')}<span>More</span></div>`;
+  const busiest=days.reduce((a,d)=>d.act>(a?.act||0)?d:a,null),sessionsIn=U.sessions.map(s=>{let tk=0,w=0,pr=0;for(const d of days){const x=s.days[d.k];if(x){tk+=x[1];w+=x[2];pr+=x[3]}}return{...s,tok:tk,work:w,prompts:pr}}).filter(s=>s.tok>0);
+  const fact=(v,l)=>`<div class="fact"><b>${v}</b><span>${l}</span></div>`;
+  // When you work: averages, so every weekday and hour gets a fair comparison (a period can hold five Sundays and only
+  // four Mondays); the totals are in the tips. Only days whose messages are known count (the transcripts' days).
+  const hours=Array(24).fill(0),wds=Array(7).fill(0),wdN=Array(7).fill(0);let activeN=0;
+  for(const d of days){if(d.src==='h'||(U.firstDay&&d.k<U.firstDay))continue;wdN[wd(d.t)]++;if(d.prompts>0)activeN++;
+    if(d.T){d.T.h.forEach((n,i)=>hours[i]+=n);wds[wd(d.t)]+=d.prompts}}
+  const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],WDL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const avg=(n,of)=>of?n/of:0,fmtAvg=v=>num(v,v>0&&v<10?1:0);
+  const simple=(list,tip,labels,name)=>{const max=Math.max(1e-9,...list);return `<div class="bars short" role="img" aria-label="${esc(name)}">${yTop(fmtAvg(max)+' messages')}${list.map((n,i)=>`<div class="bar" data-tip="${esc(tip(n,i))}"><div class="stack"><i style="height:${n/max*100}%"></i></div></div>`).join('')}</div><div class="xlab">${labels.map(l=>`<span>${l}</span>`).join('')}</div>`};
+  const hourAvg=hours.map(n=>avg(n,activeN)),wdAvg=wds.map((n,i)=>avg(n,wdN[i]));
+  const activity=`<section class="usec"><h2 class="sh">Activity</h2><p class="sp">Days you used Claude Code, as in <code>/stats</code>.</p>
+    <div class="facts">${fact(`${T.active}<small> of ${nDays}</small>`,'active days')}${fact(plural(S.now,'day'),'current streak')}${fact(plural(S.best,'day'),'longest streak')}
+      ${fact(sessionsIn.length.toLocaleString(),'sessions'+(hasHist?` since ${esc(since)}`:''))}${fact(T.prompts.toLocaleString(),'messages from you'+(hasHist?` since ${esc(since)}`:''))}${busiest?.act?fact(esc(fmtDay(busiest.t,{day:'numeric',month:'short'})),'busiest day'):''}</div>
+    <div class="ucard">${cal}<p class="fun">A square's colour is the day's activity: every entry in its transcripts (your messages, Claude's replies, tool calls and their results), counted like <code>/stats</code> does, so older days show up too. The darkest are the busiest quarter of days in this period.</p></div>
+    <div class="ugrid"><div class="ucard"><h3>Time of day</h3><p>Your messages per hour on an average day you worked${sinceNote}. Hover for totals.</p>
+        ${simple(hourAvg,(v,h)=>`${String(h).padStart(2,'0')}:00–${String(h+1).padStart(2,'0')}:00: ${fmtAvg(v)} messages on an average active day · ${hours[h].toLocaleString()} in total, over ${plural(activeN,'active day')}`,['00:00','06:00','12:00','18:00','23:00'],'Your messages per hour on an average active day')}</div>
+      <div class="ucard"><h3>Weekday</h3><p>Your messages on an average Monday, Tuesday and so on${sinceNote}. Hover for totals.</p>
+        ${simple(wdAvg,(v,i)=>`${WDL[i]}s: ${fmtAvg(v)} messages on average · ${wds[i].toLocaleString()} in total, over ${wdN[i]} ${WDL[i]}${wdN[i]===1?'':'s'}`,WD.map((w,i)=>`${w}<b>${fmtAvg(wdAvg[i])}</b>`),'Your messages on an average weekday')}</div></div></section>`;
+
+  // ---- Models: a table, like the Console's
   const models=new Map();for(const d of days){
-    if(d.T)for(const[m,r]of Object.entries(d.T.m)){const x=models.get(m)||{tok:0,out:0,read:0,val:0};x.tok+=r[0]+r[1]+r[2]+r[3]+r[4];x.out+=r[4];x.read+=r[0]+r[1]+r[2]+r[3];x.val+=r[8];models.set(m,x)}
-    if(d.h)for(const[m,[n,v]]of Object.entries(d.h.m)){const x=models.get(m)||{tok:0,out:null,read:null,val:0};x.tok+=n;x.val+=v;x.est=true;models.set(m,x)}}
-  const bg=days.reduce((a,d)=>a+(d.T?.bg||0),0);
-  const mRows=[...models].sort((a,b)=>b[1].val-a[1].val),mMaxV=Math.max(1e-9,...mRows.map(r=>r[1].val),bg);
-  const modelRows=mRows.map(([m,x])=>`<div class="hrow" data-tip="${esc(`${modelName(m)||m}: ${money(x.val)}${x.est?' (partly estimated)':''} · ${tok(x.tok)} tokens${x.out!=null?` · wrote ${tok(x.out)}, read ${tok(x.read)}`:''}`)}"><span class="lab">${famDot(famOf(m))}<span>${esc(modelName(m)||m)}</span></span><span class="track"><i class="f-${famOf(m).toLowerCase()}" style="width:${x.val/mMaxV*100}%"></i></span><span class="val">${money(x.val)}</span></div>`).join('')
-    +(bg?`<div class="hrow" data-tip="${esc(`Requests Claude Code makes in the background, which never appear in a transcript (${Object.keys(U.bgModels).map(m=>modelName(m)||m).join(', ')}), for example to name sessions`)}"><span class="lab"><span class="fdot f-other"></span><span>Background</span></span><span class="track"><i class="f-other" style="width:${bg/mMaxV*100}%"></i></span><span class="val">${money(bg)}</span></div>`:'');
+    if(d.T)for(const[m,r]of Object.entries(d.T.m)){const x=models.get(m)||{tok:0,out:0,cr:0,cw:0,inp:0,val:0};x.tok+=r[0]+r[1]+r[2]+r[3]+r[4];x.out+=r[4];x.cr+=r[3];x.cw+=r[1]+r[2];x.inp+=r[0];x.val+=r[8];models.set(m,x)}
+    if(d.h)for(const[m,[n,v]]of Object.entries(d.h.m)){const x=models.get(m)||{tok:0,out:0,cr:0,cw:0,inp:0,val:0};x.tok+=n;x.val+=v;x.est=(x.est||0)+n;models.set(m,x)}}
+  const mRows=[...models].sort((a,b)=>b[1].tok-a[1].tok),mTot=mRows.reduce((a,r)=>a+r[1].tok,0)||1;
+  const cell=(v,x)=>x.est&&x.est===x.tok?'<span class="muted">–</span>':tok(v);
+  const modelsSec=`<section class="usec"><h2 class="sh">Models</h2><p class="sp">Tokens per model${hasHist?`; before ${esc(since)} only the total is known (–)`:''}.</p>
+    <div class="ucard tablecard"><table class="utable"><thead><tr><th>Model</th><th class="n">Tokens</th><th class="bar-c">Share</th><th class="n">Wrote</th><th class="n">Read from cache</th><th class="n">Written to cache</th><th class="n">New input</th></tr></thead><tbody>
+      ${mRows.map(([m,x])=>`<tr><td>${famDot(famOf(m))}${esc(modelName(m)||m)}${x.est?` <small class="muted" title="Partly from /stats">≈</small>`:''}</td><td class="n">${tok(x.tok)}</td><td class="bar-c"><span class="mini"><i class="f-${famOf(m).toLowerCase()}" style="width:${x.tok/mTot*100}%"></i></span><small>${pct(x.tok,mTot)}</small></td><td class="n">${cell(x.out,x)}</td><td class="n">${cell(x.cr,x)}</td><td class="n">${cell(x.cw,x)}</td><td class="n">${cell(x.inp,x)}</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Nothing in this period.</td></tr>'}
+    </tbody></table></div></section>`;
 
-  // --- projects
-  const PM={prompts:['Messages',0,n=>n.toLocaleString()],tok:['Tokens',1,tok],val:['Value',3,money],work:['Time',4,dur]},pm=PM[projMetric]?projMetric:'prompts';
-  const projects=U.projects.map(p=>{let v=0;for(const d of days){const x=p.days[d.k];if(x)v+=x[PM[pm][1]]}return{p,v}}).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
-  const shown=projects.length>8?[...projects.slice(0,7),{other:projects.slice(7)}]:projects,pMax=Math.max(1e-9,...projects.map(x=>x.v));
-  const projRows=shown.map(x=>x.other?`<div class="hrow"><span class="lab"><span>Other (${x.other.length})</span></span><span class="track"><i style="width:${x.other.reduce((a,y)=>a+y.v,0)/pMax*100}%"></i></span><span class="val">${PM[pm][2](x.other.reduce((a,y)=>a+y.v,0))}</span></div>`
-    :`<div class="hrow" data-tip="${esc(`${tilde(x.p.path)}: ${PM[pm][2](x.v)}`)}"><span class="lab"><span class="sw" style="--h:${hue(x.p.path)}"></span><span>${esc(baseName(x.p.path))}</span></span><span class="track"><i style="width:${x.v/pMax*100}%"></i></span><span class="val">${PM[pm][2](x.v)}</span></div>`).join('');
+  // ---- Projects & sessions: where the work happened
+  const projects=U.projects.map(p=>{const x=[0,0,0,0,0];for(const d of days){const y=p.days[d.k];if(y)y.forEach((v,i)=>x[i]+=v)}return{p,x}}).filter(r=>r.x[1]>0).sort((a,b)=>b.x[1]-a.x[1]);
+  const pMax=Math.max(1,...projects.map(r=>r.x[1]));
+  const top=[...sessionsIn].sort((a,b)=>b.tok-a.tok).slice(0,6);
+  const placesSec=`<section class="usec"><h2 class="sh">Projects &amp; sessions</h2><p class="sp">Where the work happened${sinceNote}.</p>
+    <div class="ucard tablecard"><table class="utable"><thead><tr><th>Folder</th><th class="n">Messages</th><th class="n">Tokens</th><th class="bar-c"></th><th class="n">Claude worked</th></tr></thead><tbody>
+      ${projects.map(({p,x})=>`<tr><td><span class="sw" style="--h:${hue(p.path)}"></span><span title="${esc(tilde(p.path))}">${esc(baseName(p.path))}</span></td><td class="n">${x[0].toLocaleString()}</td><td class="n">${tok(x[1])}</td><td class="bar-c"><span class="mini"><i style="width:${x[1]/pMax*100}%"></i></span></td><td class="n">${x[4]?dur(x[4]):'–'}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">Nothing in this period.</td></tr>'}
+    </tbody></table></div>
+    <div class="ucard tablecard"><h3>Biggest sessions</h3><table class="utable"><thead><tr><th>Session</th><th class="n">Messages</th><th class="n">Tokens</th><th class="n">Claude worked</th></tr></thead><tbody>
+      ${top.map(s=>`<tr><td><a href="#${esc(s.id)}" class="stitle">${esc(s.title)}</a><small class="muted"> · ${esc(baseName(s.cwd))}</small></td><td class="n">${s.prompts}</td><td class="n">${tok(s.tok)}</td><td class="n">${s.work?dur(s.work):'–'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">No sessions in this period.</td></tr>'}
+    </tbody></table>${H?.longest?.duration?`<p class="fun">Your longest session ever ran ${esc(dur(H.longest.duration))} (from <code>/stats</code>).</p>`:''}</div></section>`;
 
-  // --- tools, subagents, code
+  // ---- Tools & work
   const tools={};let calls=0,fail=0,add=0,del=0,files=0,compact=0,sub=[0,0];
   for(const d of days)if(d.T){for(const[k,n]of Object.entries(d.T.tools)){const g=k.startsWith('mcp__')?'MCP · '+k.split('__')[1]:k;tools[g]=(tools[g]||0)+n;calls+=n}
     fail+=d.T.fail;add+=d.T.add;del+=d.T.del;files+=d.T.files;compact+=d.T.compact;sub[0]+=d.T.sub[0];sub[1]+=d.T.sub[1]}
-  const histCalls=days.reduce((a,d)=>a+(d.h?.tools||0),0);
-  let tRows=Object.entries(tools).sort((a,b)=>b[1]-a[1]);if(tRows.length>8){const rest=tRows.splice(7);tRows.push([`Other (${rest.length})`,rest.reduce((a,x)=>a+x[1],0)])}
+  const histCalls=days.reduce((a,d)=>a+(d.src==='h'?d.h?.tools||0:0),0);
+  let tRows=Object.entries(tools).sort((a,b)=>b[1]-a[1]);if(tRows.length>9){const rest=tRows.splice(8);tRows.push([`Other (${rest.length})`,rest.reduce((a,x)=>a+x[1],0)])}
   const tMax=Math.max(1,...tRows.map(x=>x[1]));
-  const toolRows=tRows.map(([k,n])=>`<div class="hrow" data-tip="${esc(`${k}: ${plural(n,'call')}`)}"><span class="lab"><span>${esc(k)}</span></span><span class="track"><i style="width:${n/tMax*100}%"></i></span><span class="val">${n.toLocaleString()}</span></div>`).join('');
-  const kv=(k,v,tip)=>`<dt${tip?` data-tip="${esc(tip)}"`:''}>${k}</dt><dd>${v}</dd>`;
+  const toolsSec=`<section class="usec"><h2 class="sh">Tools &amp; work</h2><p class="sp">What Claude did with its tools${sinceNote}.</p>
+    <div class="facts">${fact(calls.toLocaleString(),'tool calls'+(histCalls?` (+${histCalls.toLocaleString()} before, from /stats)`:''))}${fact(`${fail.toLocaleString()}<small> ${pct(fail,calls)}</small>`,'failed or rejected')}
+      ${fact(`<span class="plus">+${tok(add)}</span> <span class="minus">−${tok(del)}</span>`,`lines changed in ${files.toLocaleString()} files`)}${fact(tok(sub[0]),'tokens used by subagents')}
+      ${fact(((tools.WebSearch||0)+(tools.WebFetch||0)).toLocaleString(),'web searches and pages')}${fact(compact.toLocaleString(),'times compacted')}</div>
+    <div class="ucard"><div class="hbars">${tRows.map(([k,n])=>`<div class="hrow" data-tip="${esc(`${k}: ${plural(n,'call')}`)}"><span class="lab"><span>${esc(k)}</span></span><span class="track"><i style="width:${n/tMax*100}%"></i></span><span class="val">${n.toLocaleString()}</span></div>`).join('')||'<p class="rempty">No tool calls.</p>'}</div></div></section>`;
 
-  // --- sessions: the five worth the most
-  const top=[...sessionsIn].sort((a,b)=>b.val-a.val).slice(0,5);
-  const topRows=top.map(s=>`<li><a href="#${esc(s.id)}" class="tops"><span class="tt">${esc(s.title)}</span><span class="tm">${esc(baseName(s.cwd))} · ${tok(s.tok)} tokens${s.work?` · ${dur(s.work)}`:''}</span></a><span class="tv">${money(s.val)}</span></li>`).join('');
+  // ---- Value: what it would cost at API prices (an estimate, so it comes last and stays apart)
+  const byMonth=new Map();for(const d of days){const m=d.k.slice(0,7),x=byMonth.get(m)||{val:0,est:0,t:d.t};x.val+=d.val;x.est+=d.est;byMonth.set(m,x)}
+  const mList=[...byMonth.values()],mMax=Math.max(1,pl?.price||0,...mList.map(m=>m.val)),perMonth=T.val/Math.max(nDays/30.44,1/30.44);
+  const monthBars=`<div class="bars mbars" role="img" aria-label="API value per month">${pl?`<span class="planline" style="bottom:${pl.price/mMax*100}%"><span>${esc(pl.name)} ${money(pl.price)}</span></span>`:''}${yTop(money(mMax))}
+    ${mList.map(m=>`<div class="bar" data-tip="${esc(`${fmtDay(m.t,{month:'long',year:'numeric'})}: ${money(m.val)}${m.est?` (${money(m.est)} estimated)`:''}${pl?` · ${num(m.val/pl.price,1)}× ${pl.name}`:''}`)}"><div class="stack">${m.est?`<i class="est" style="height:${m.est/mMax*100}%"></i>`:''}<i style="height:${(m.val-m.est)/mMax*100}%"></i></div></div>`).join('')}</div>
+    <div class="xlab">${mList.map(m=>`<span>${esc(fmtDay(m.t,{month:'short'}))}</span>`).join('')}</div>`;
+  const volT=readAll+R.out||1,costT=C.reduce((a,b)=>a+b,0)||1,costOf={cr:C[2],cw:C[1],inp:C[0],out:C[3]};
+  const seg=(get,tot,f)=>`<div class="segbar">${TYPES.map(([k,n])=>{const v=get(k);if(!(v>0))return '';const p=v/tot*100;return `<span class="sg s-${k}" style="flex-basis:${Math.max(p,.6)}%" data-tip="${esc(`${n}: ${f(v)} (${num(p,p<1?1:0)}%)`)}">${p>=9?num(p,0)+'%':''}</span>`}).join('')}</div>`;
+  const vMax=Math.max(1e-9,...mRows.map(r=>r[1].val)),bg=days.reduce((a,d)=>a+(d.T?.bg||0),0);
+  const valueSec=`<section class="usec"><h2 class="sh">Value</h2><p class="sp">What the same work would cost at API prices, with the price list in ${esc(U.pricesAsOf)}. On Pro or Max you pay your plan instead${T.est?`; ${money(T.est)} of it is estimated from /stats`:''}.</p>
+    <div class="ucard"><div class="valtop"><div class="bignum">${money(T.val)}<small>API value</small></div>
+      <p class="bigsub">${pl?`About <b>${money(perMonth)}</b> a month, <b>${num(perMonth/pl.price,1)}×</b> your ${esc(pl.name)} plan.`:`About <b>${money(perMonth)}</b> a month. <button class="link" data-act="settings">Set your plan</button> to compare.`}</p></div>
+      <h3>Per month</h3>${monthBars}</div>
+    <div class="ugrid"><div class="ucard"><h3>Where the cost comes from</h3><p>Cache reads are most of the tokens but cheap; what Claude writes is few tokens but dear${sinceNote}.</p>
+        <div class="segrow"><span class="segname">Tokens</span>${seg(k=>({cr:R.cr,cw:R.cw,inp:R.inp,out:R.out})[k],volT,tok)}<span class="segtot">${tok(volT)}</span></div>
+        <div class="segrow"><span class="segname">Value</span>${seg(k=>costOf[k],costT,money)}<span class="segtot">${money(costT)}</span></div>
+        <div class="ulegend seglegend">${TYPES.map(([k,n])=>`<span><span class="fdot s-${k}"></span>${n}: <b>${pct(({cr:R.cr,cw:R.cw,inp:R.inp,out:R.out})[k],volT)}</b> of tokens, <b>${pct(costOf[k],costT)}</b> of value</span>`).join('')}</div></div>
+      <div class="ucard"><h3>Per model</h3><p>${hasHist?'Partly estimated. ':''}Hover for details.</p><div class="hbars">
+        ${mRows.filter(r=>r[1].val>0).sort((a,b)=>b[1].val-a[1].val).map(([m,x])=>`<div class="hrow" data-tip="${esc(`${modelName(m)||m}: ${money(x.val)}${x.est?' (partly estimated)':''}`)}"><span class="lab">${famDot(famOf(m))}<span>${esc(modelName(m)||m)}</span></span><span class="track"><i class="f-${famOf(m).toLowerCase()}" style="width:${x.val/vMax*100}%"></i></span><span class="val">${money(x.val)}</span></div>`).join('')}
+        ${bg?`<div class="hrow" data-tip="${esc('Requests Claude Code makes in the background, which never appear in a transcript (for example to name sessions)')}"><span class="lab"><span class="fdot f-other"></span><span>Background</span></span><span class="track"><i class="f-other" style="width:${bg/vMax*100}%"></i></span><span class="val">${money(bg)}</span></div>`:''}</div></div></div></section>`;
 
-  const vbars=(list,val,tip,labels,name,fmtv=n=>n.toLocaleString())=>{const max=Math.max(1,...list.map(val));
-    return `<div class="bars" role="img" aria-label="${esc(name)}"><span class="ymax">${fmtv(max)}</span>${list.map((b,i)=>`<div class="bar" data-tip="${esc(tip(b,i))}"><div class="stack"><i style="height:${val(b)/max*100}%"></i></div></div>`).join('')}</div>
-      <div class="xlab" aria-hidden="true">${labels.map(l=>`<span>${esc(l)}</span>`).join('')}</div>`};
-  // The same numbers as a table, for screen readers (the charts are pictures to them)
-  const srTable=`<div class="sr"><table><caption>${esc(label)} per day</caption><tr><th>Day</th><th>Your messages</th><th>Tokens written</th><th>Tokens read</th><th>All tokens</th><th>API value</th><th>Working time</th></tr>${days.filter(d=>d.act||d.tok).map(d=>`<tr><td>${esc(fmtDay(d.t))}</td><td>${d.prompts??'unknown'}</td><td>${d.out!=null?tok(d.out):'unknown'}</td><td>${d.read!=null?tok(d.read):'unknown'}</td><td>${tok(d.tok)}</td><td>${money(d.val)}${d.src==='h'?' (estimated)':''}</td><td>${d.work!=null?dur(d.work):'unknown'}</td></tr>`).join('')}</table></div>`;
-  const words=Math.round(T.out*WORDS_PER_TOKEN);
+  // The numbers per day as a table, for screen readers (the charts are pictures to them)
+  const srTable=`<div class="sr"><table><caption>${esc(label)}, per day</caption><tr><th>Day</th><th>Your messages</th><th>Tokens</th><th>Written</th><th>Read</th><th>Working time</th><th>API value</th></tr>${days.filter(d=>d.act||d.tok).map(d=>`<tr><td>${esc(fmtDay(d.t))}</td><td>${d.prompts??'unknown'}</td><td>${tok(d.tok)}</td><td>${d.out!=null?tok(d.out):'unknown'}</td><td>${d.read!=null?tok(d.read):'unknown'}</td><td>${d.work!=null?dur(d.work):'unknown'}</td><td>${money(d.val)}${d.src==='h'?' (estimated)':''}</td></tr>`).join('')}</table></div>`;
 
-  $('usage').innerHTML=`<div class="home-in">
+  $('usage').innerHTML=`<div class="home-in usage-in">
     <div class="u-top"><h1>Usage</h1>
-      <div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['all','All time']].map(([k,l])=>`<button data-period="${k}" aria-pressed="${k===P}">${l}</button>`).join('')}</div>
+      <div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['90','90 days'],['all','All time']].map(([k,l])=>`<button data-period="${k}" aria-pressed="${k===P}">${l}</button>`).join('')}</div>
       <button class="btn" data-act="usage-refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/></svg>Refresh</button>
       <span class="u-upd">Updated ${esc(new Date(usageAt).toLocaleTimeString())}</span></div>
-    <p class="unote">${esc(label)}. API value at the prices in ${esc(U.pricesAsOf)}.${hasHist?` Before ${esc(since)} the numbers come from Claude Code's <code>/stats</code> (as of ${esc(fmtDay(kt(H.asOf),{day:'numeric',month:'short'}))}, updated whenever you open it there): for those days only activity, tokens per model and an estimated value are known.
-      <code>/stats</code> counts a reply once for every line it's stored in, so its token numbers are about twice too high; the estimates here correct for that.`:''}</p>
-    <div class="tiles">${tiles}</div>
-    <div class="ucard"><h2>Value per month</h2><p>What your use of Claude Code would have cost at API prices${pl?`, against your ${esc(pl.name)} plan`:''}.</p>${monthBars}</div>
-    <div class="ucard"><div class="uhead"><div><h2>Over time</h2><p>${esc(MET[M][1])} per ${weekly?'week':'day'}. Hover a bar for its numbers.</p></div>
-      <div class="seg small" role="group" aria-label="What to show">${Object.entries(MET).map(([k,[l]])=>`<button data-umetric="${k}" aria-pressed="${k===M}">${l}</button>`).join('')}</div></div>
-      ${legend?`<div class="ulegend">${legend}</div>`:''}${overBars}${srTable}</div>
-    <div class="ugrid">
-      <div class="ucard"><h2>Calendar</h2><p>Activity per day, as in <code>/stats</code>.</p>${heat}</div>
-      <div class="ucard"><h2>When you work</h2><p>Your messages by time of day and weekday${hasHist?` (since ${esc(since)})`:''}.</p>
-        ${vbars(hours.map((n,h)=>({n,h})),b=>b.n,b=>`${String(b.h).padStart(2,'0')}:00–${String(b.h+1).padStart(2,'0')}:00: ${plural(b.n,'message')}`,['00:00','06:00','12:00','18:00','23:00'],'Your messages by hour of day')}
-        <div class="wdays">${vbars(wd.map((n,i)=>({n,i})),b=>b.n,b=>`${WD[b.i]}: ${plural(b.n,'message')}`,WD,'Your messages by weekday')}</div></div>
-    </div>
-    <div class="ucard"><h2>Where the tokens go</h2><p>Every reply re-reads the whole conversation from a cache. That's most of the tokens, but cache reads are cheap, so the cost is spread differently${hasHist?` (since ${esc(since)})`:''}.</p>
-      <div class="segrow"><span class="segname">Tokens</span>${seg(vol,volT,tok)}<span class="segtot">${tok(volT)}</span></div>
-      <div class="segrow"><span class="segname">Value</span>${seg(cost,costT,money)}<span class="segtot">${money(costT)}</span></div>
-      <div class="ulegend seglegend">${vol.map(([k,n,v],i)=>`<span><span class="fdot s-${k}"></span>${n} <b>${pct(v,volT)}</b> of tokens · <b>${pct(cost[i][2],costT)}</b> of value</span>`).join('')}</div>
-      <p class="fun">${R.think?`${pct(R.think,R.out||1)} of what Claude wrote was thinking. `:''}${words?`Claude wrote about ${tok(words)} words, roughly ${num(words/NOVEL_WORDS,words<NOVEL_WORDS*10?1:0)} novel${words>=NOVEL_WORDS*1.5?'s':''} of 80,000 words.`:''}</p></div>
-    <div class="ugrid">
-      <div class="ucard"><h2>Models</h2><p>API value per model${hasHist?', partly estimated before '+esc(since):''}. Hover for tokens.</p><div class="hbars">${modelRows||'<p class="rempty">Nothing in this period.</p>'}</div></div>
-      <div class="ucard"><div class="uhead"><div><h2>Projects</h2><p>Per folder${hasHist?` (since ${esc(since)})`:''}.</p></div>
-        <div class="seg small" role="group" aria-label="What to compare">${Object.entries(PM).map(([k,[l]])=>`<button data-pmetric="${k}" aria-pressed="${k===pm}">${l}</button>`).join('')}</div></div>
-        <div class="hbars">${projRows||'<p class="rempty">Nothing in this period.</p>'}</div></div>
-    </div>
-    <div class="ugrid">
-      <div class="ucard"><h2>Tools &amp; work</h2><p>Tool calls${hasHist?` since ${esc(since)} (plus ${histCalls.toLocaleString()} before, from /stats)`:''}.</p><div class="hbars">${toolRows||'<p class="rempty">No tool calls.</p>'}</div>
-        <dl class="ukv">${kv('Failed',`${fail.toLocaleString()} <small>${calls?pct(fail,calls):''}</small>`,'Tool calls that returned an error, including ones you rejected')}
-          ${kv('Code changed',`<span class="plus">+${add.toLocaleString()}</span> <span class="minus">−${del.toLocaleString()}</span> <small>lines in ${files.toLocaleString()} files</small>`,'Lines Claude added and removed, with Edit, Write and the commands Claude Code recorded')}
-          ${kv('Subagents',`${tok(sub[0])} tokens · ${money(sub[1])} <small>${T.val?pct(sub[1],T.val):''} of the value</small>`)}
-          ${kv('Web',`${((tools.WebSearch||0)+(tools.WebFetch||0)+days.reduce((a,d)=>a+(d.r?.web||0),0)).toLocaleString()} <small>searches and pages read</small>`)}
-          ${kv('Compacted',plural(compact,'time'),'How often a conversation was shrunk to fit the context')}</dl></div>
-      <div class="ucard"><h2>Top sessions</h2><p>By API value${hasHist?` (since ${esc(since)})`:''}.</p><ol class="toplist">${topRows||'<p class="rempty">No sessions in this period.</p>'}</ol>
-        ${H?.longest?.duration?`<p class="fun">Your longest session ever ran ${esc(dur(H.longest.duration))} (from /stats).</p>`:''}</div>
-    </div>
+    ${hasHist?`<p class="unote">Before ${esc(since)} the numbers come from Claude Code's <code>/stats</code> (as of ${esc(fmtDay(kt(H.asOf),{day:'numeric',month:'short'}))}; it updates when you open it): for those days only activity, tokens per model and value are known. <code>/stats</code> counts a reply once for each line it's stored in, so its token numbers are about twice too high; this page corrects for that.</p>`:''}
+    ${tokens}${overtime}${activity}${modelsSec}${placesSec}${toolsSec}${valueSec}${srTable}
   </div>`;
 }
+// Hovering a day in one of the "Over time" charts shows that day in all of them
+document.addEventListener('pointerover',e=>{
+  const b=e.target.closest?.('#usage .mult .bar[data-i]'),on=document.querySelectorAll('#usage .mult .bar.hi');
+  if(b&&on[0]?.dataset.i===b.dataset.i)return;
+  on.forEach(x=>x.classList.remove('hi'));
+  if(b)document.querySelectorAll(`#usage .mult .bar[data-i="${b.dataset.i}"]`).forEach(x=>x.classList.add('hi'));
+});
 // Refresh button: the arrow spins while the numbers load, then the "Updated" time lights up briefly
 async function refreshUsage(btn){btn.classList.add('busy');btn.disabled=true;await loadUsage(600);$('usage').querySelector('.u-upd')?.classList.add('fresh')}
