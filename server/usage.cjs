@@ -15,7 +15,7 @@ function newTally() { return { days: Object.create(null), seen: new Set(), runs:
 function dayOf(T, ts) {
   return T.days[dayKey(ts)] ??= { prompts: 0, replies: 0, entries: 0, h: Array(24).fill(0), m: Object.create(null), tools: Object.create(null), fail: 0, work: 0, add: 0, del: 0, files: new Set(), compact: 0 };
 }
-const lineCount = s => typeof s === 'string' && s ? s.split('\n').length : 0;
+const lineCount = s => typeof s === 'string' && s ? s.replace(/\n$/, '').split('\n').length : 0; // "a\nb\n" is 2 lines
 function countHunks(d, hunks) {
   for (const h of Array.isArray(hunks) ? hunks : []) for (const l of h?.lines || []) { if (l?.[0] === '+') d.add++; else if (l?.[0] === '-') d.del++; }
 }
@@ -64,11 +64,12 @@ function tallyLine(T, j, prompt) {
 // Adds one session's tallies (its own and its subagents') into the totals
 function addDay(to, d, sub) {
   to.prompts += d.prompts; to.replies += d.replies; to.entries += d.entries; to.fail += d.fail; to.work += d.work; to.add += d.add; to.del += d.del; to.compact += d.compact;
-  to.files += d.files.size; d.h.forEach((n, i) => to.h[i] += n);
+  for (const f of d.files) to.files.add(f); // the same file changed in two sessions that day counts once
+  d.h.forEach((n, i) => to.h[i] += n);
   for (const [k, n] of Object.entries(d.tools)) to.tools[k] = (to.tools[k] || 0) + n;
   for (const [k, r] of Object.entries(d.m)) { const t = to.m[k] ??= Array(M_LEN).fill(0); r.forEach((x, i) => t[i] += x); if (sub) { to.sub[0] += r[0] + r[1] + r[2] + r[3] + r[4]; to.sub[1] += r[8]; } }
 }
-const emptyDay = () => ({ prompts: 0, replies: 0, entries: 0, h: Array(24).fill(0), m: Object.create(null), tools: Object.create(null), fail: 0, work: 0, add: 0, del: 0, files: 0, compact: 0, sessions: 0, sub: [0, 0], bg: 0 });
+const emptyDay = () => ({ prompts: 0, replies: 0, entries: 0, h: Array(24).fill(0), m: Object.create(null), tools: Object.create(null), fail: 0, work: 0, add: 0, del: 0, files: new Set(), compact: 0, sessions: 0, sub: [0, 0], bg: 0 });
 const tokens = r => r[0] + r[1] + r[2] + r[3] + r[4];
 
 // list: the sessions (copies left behind by resuming are skipped: everything in them is in their newer session)
@@ -77,6 +78,10 @@ function usageTotals(list, main, subs) {
   const days = Object.create(null), projects = Object.create(null), sessions = [], bgModels = Object.create(null);
   let firstDay = '';
   const all = []; // every tally on disk, copies included: what /stats has counted too (for the history below)
+  // A copy left behind by resuming can hold subagents the newer session doesn't (they stay in the old session's
+  // folder): they count for the newer one
+  const inherited = new Map();
+  for (const s of list) if (s.copyOf) inherited.set(s.copyOf, [...(inherited.get(s.copyOf) || []), ...subs(s)]);
   for (const s of list) {
     const T = main(s); if (!T) continue;
     all.push(T, ...subs(s));
@@ -84,7 +89,7 @@ function usageTotals(list, main, subs) {
     const yours = !s.auto; // automatic sessions count for tokens, but their prompts were written by a program, not by you
     const sum = { id: s.id, title: s.title, cwd: s.cwd || s.project, days: Object.create(null) }, seenModels = new Set();
     const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: Object.create(null) };
-    for (const [k, T2, sub] of [[0, T, false], ...subs(s).map((t, i) => [i + 1, t, true])]) {
+    for (const [T2, sub] of [[T, false], ...[...subs(s), ...(inherited.get(s.id) || [])].map(t => [t, true])]) {
       for (const [day, d] of Object.entries(T2.days)) {
         if (!firstDay || day < firstDay) firstDay = day;
         const to = days[day] ??= emptyDay();
@@ -107,7 +112,13 @@ function usageTotals(list, main, subs) {
     }
     sessions.push(sum);
   }
+  for (const d of Object.values(days)) d.files = [...d.files]; // the page counts each file once over the whole period
   return { days, projects: Object.values(projects), sessions, bgModels, firstDay, history: history(firstDay, all), pricesAsOf: PRICES_AS_OF };
+}
+// The history is extra: if stats-cache.json is damaged or has an unexpected shape, the page goes without it
+function history(firstDay, tallies) {
+  try { return historyOf(firstDay, tallies); }
+  catch (e) { console.error('Usage: could not use stats-cache.json:', e.message); return null; }
 }
 
 // Claude Code's /stats cache: what it still knows about sessions whose transcripts are gone (Claude Code deletes old
@@ -119,7 +130,7 @@ function usageTotals(list, main, subs) {
 // any, to the activity on days before the oldest transcript). Activity, sessions and tool calls are only taken for the
 // days before the oldest transcript (later days: the transcripts say more).
 // An estimate: which day a model's use falls on is approximate, the totals are not.
-function history(firstDay, tallies) {
+function historyOf(firstDay, tallies) {
   let s; try { s = JSON.parse(fs.readFileSync(path.join(CLAUDE, 'stats-cache.json'), 'utf8')); } catch { return null; }
   if (!s || typeof s !== 'object') return null;
   const asOf = s.lastComputedDate || '', before = d => typeof d === 'string' && (!firstDay || d < firstDay);

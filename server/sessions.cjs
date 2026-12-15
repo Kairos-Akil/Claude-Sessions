@@ -53,35 +53,48 @@ function stateOf(last) {
   return /^\s*\[Request interrupted/.test(t) || /<local-command-stdout>/.test(t) ? 'done' : 'working';
 }
 
-const cache = new Map(); // file -> { mtime, info, usage }, so the list only re-parses changed sessions
-function summarize(file, mtime) {
-  const hit = cache.get(file);
+// file -> what's been read of it so far, so the list only reads what changed. Session files only grow, so a changed
+// file is read on from where it was left (a session Claude is working in would otherwise be read whole every few
+// seconds, which takes a moment for one of 100 MB). One that got shorter was rewritten: it's read again from the start.
+const cache = new Map();
+function summarize(file, mtime, size) {
+  let hit = cache.get(file);
   if (hit && hit.mtime === mtime) return hit.info;
-  const info = { title: '', firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '' };
-  const usage = newTally(); // for the Usage page (usage.cjs)
-  let last = null, leaf = '';
-  const msgs = new Set(); // ids of the messages in this file, to spot sessions that are copies of another (see sessions())
-  for (const l of fs.readFileSync(file, 'utf8').split('\n')) {
+  if (!hit || size < hit.offset) hit = {
+    offset: 0, raw: { aiTitle: '', custom: '', firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', entry: '' },
+    usage: newTally(), // for the Usage page (usage.cjs)
+    last: null, leaf: '', msgs: new Set(), // msgs: ids of the messages in this file, to spot copies of a session (see sessions())
+  };
+  // Only complete lines: one still being written waits for the next read
+  let text = '';
+  const fd = fs.openSync(file, 'r');
+  try {
+    const len = size - hit.offset;
+    if (len > 0) { const b = Buffer.alloc(len); const n = fs.readSync(fd, b, 0, len, hit.offset), end = b.lastIndexOf(10, n - 1) + 1; text = b.toString('utf8', 0, end); hit.offset += end; }
+  } finally { fs.closeSync(fd); }
+  const r = hit.raw;
+  for (const l of text.split('\n')) {
     if (!l) continue;
     let j; try { j = JSON.parse(l); } catch { continue; }
     if (!j || typeof j !== 'object') continue;
-    if (typeof j.cwd === 'string') info.cwd ||= j.cwd;
-    if (typeof j.entrypoint === 'string') info.entry ||= j.entrypoint;
-    if (!info.started && j.timestamp) info.started = j.timestamp;
-    if (j.type === 'ai-title') info.title = String(j.aiTitle || '');
-    if (j.type === 'custom-title') info.custom = String(j.customTitle || '');
-    if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) last = j;
-    if ((j.type === 'user' || j.type === 'assistant') && typeof j.uuid === 'string') { msgs.add(j.uuid); leaf = j.uuid; }
-    if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') info.model = j.message.model;
+    if (typeof j.cwd === 'string') r.cwd ||= j.cwd;
+    if (typeof j.entrypoint === 'string') r.entry ||= j.entrypoint;
+    if (!r.started && j.timestamp) r.started = j.timestamp;
+    if (j.type === 'ai-title') r.aiTitle = String(j.aiTitle || '');
+    if (j.type === 'custom-title') r.custom = String(j.customTitle || '');
+    if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) hit.last = j;
+    if ((j.type === 'user' || j.type === 'assistant') && typeof j.uuid === 'string') { hit.msgs.add(j.uuid); hit.leaf = j.uuid; }
+    if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') r.model = j.message.model;
     const p = promptText(j);
-    if (p) { info.prompts++; info.firstPrompt ||= p.slice(0, 200); info.lastPrompt = p.slice(0, 200); }
-    tallyLine(usage, j, !!p);
+    if (p) { r.prompts++; r.firstPrompt ||= p.slice(0, 200); r.lastPrompt = p.slice(0, 200); }
+    tallyLine(hit.usage, j, !!p);
   }
-  info.title = info.custom || info.title || info.firstPrompt.slice(0, 80) || '(empty session)';
-  info.state = stateOf(last);
+  const { aiTitle, ...info } = r;
+  info.title = r.custom || aiTitle || r.firstPrompt.slice(0, 80) || '(empty session)';
+  info.state = stateOf(hit.last);
   // Started by a program (Agent SDK, e.g. a plugin's background review) instead of by you in the terminal ("cli")
-  info.auto = /^sdk/.test(info.entry || '');
-  cache.set(file, { mtime, info, usage, msgs, leaf });
+  info.auto = /^sdk/.test(r.entry || '');
+  hit.mtime = mtime; hit.info = info; cache.set(file, hit);
   return info;
 }
 
@@ -97,7 +110,7 @@ function sessionInfo(p, f) {
   if (!st.isFile() || !ID_RE.test(id)) return null;
   const memory = path.join(dir, 'memory');
   // A file that can't be read (e.g. left root-owned by `sudo claude`, or too big) is listed, not fatal
-  let info; try { info = summarize(file, st.mtimeMs); } catch (e) { info = { title: `(can't read this session: ${e.code || 'too big or damaged'})`, firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', state: 'done', auto: false }; }
+  let info; try { info = summarize(file, st.mtimeMs, st.size); } catch (e) { info = { title: `(can't read this session: ${e.code || 'too big or damaged'})`, firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', state: 'done', auto: false }; }
   let hasMemory = false; try { hasMemory = hasMemoryFiles(memory); } catch {}
   const s = { id, project: p, file, memory, hasMemory, mtime: st.mtimeMs, size: st.size, ...info };
   s.cwd ||= decodeProject(p); // sessions that never recorded a folder

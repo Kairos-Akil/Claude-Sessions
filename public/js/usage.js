@@ -64,7 +64,7 @@ function streaks(U){
 // Projects & sessions, Tools & work, and Value at the end (an estimate, kept apart from what you actually used).
 const TYPES=[['cr','Read from cache'],['cw','Written to cache'],['inp','New input'],['out','Written by Claude']];
 function renderUsage(){
-  const U=usageData,H=U.history,P=usagePeriod,now=new Date(),today=midnight();
+  const U=usageData,H=U.history,P=['7','30','90','all'].includes(usagePeriod)?usagePeriod:'30',now=new Date(),today=midnight(); // a damaged saved setting falls back to 30 days
   const firstKey=[Object.keys(H?.days||{}).sort()[0],U.firstDay].filter(Boolean).sort()[0]||dkey(today);
   const from=P==='all'?kt(firstKey):new Date(now.getFullYear(),now.getMonth(),now.getDate()-(+P-1)).getTime();
   const days=dayRecords(U,from,today),nDays=days.length;
@@ -174,15 +174,15 @@ function renderUsage(){
     </tbody></table>${H?.longest?.duration?`<p class="fun">Your longest session ever ran ${esc(dur(H.longest.duration))} (from <code>/stats</code>).</p>`:''}</div></section>`;
 
   // ---- Tools & work
-  const tools={};let calls=0,fail=0,add=0,del=0,files=0,compact=0,sub=[0,0];
+  const tools=Object.create(null),fileSet=new Set();let calls=0,fail=0,add=0,del=0,compact=0,sub=[0,0]; // tool names come from transcripts: no prototype
   for(const d of days)if(d.T){for(const[k,n]of Object.entries(d.T.tools)){const g=k.startsWith('mcp__')?'MCP · '+k.split('__')[1]:k;tools[g]=(tools[g]||0)+n;calls+=n}
-    fail+=d.T.fail;add+=d.T.add;del+=d.T.del;files+=d.T.files;compact+=d.T.compact;sub[0]+=d.T.sub[0];sub[1]+=d.T.sub[1]}
+    fail+=d.T.fail;add+=d.T.add;del+=d.T.del;(d.T.files||[]).forEach(f=>fileSet.add(f));compact+=d.T.compact;sub[0]+=d.T.sub[0];sub[1]+=d.T.sub[1]}
   const histCalls=days.reduce((a,d)=>a+(d.src==='h'?d.h?.tools||0:0),0);
   let tRows=Object.entries(tools).sort((a,b)=>b[1]-a[1]);if(tRows.length>9){const rest=tRows.splice(8);tRows.push([`Other (${rest.length})`,rest.reduce((a,x)=>a+x[1],0)])}
   const tMax=Math.max(1,...tRows.map(x=>x[1]));
   const toolsSec=`<section class="usec"><h2 class="sh">Tools &amp; work</h2><p class="sp">What Claude did with its tools${sinceNote}.</p>
     <div class="facts">${fact(calls.toLocaleString(),'tool calls'+(histCalls?` (+${histCalls.toLocaleString()} before, from /stats)`:''))}${fact(`${fail.toLocaleString()}<small> ${pct(fail,calls)}</small>`,'failed or rejected')}
-      ${fact(`<span class="plus">+${tok(add)}</span> <span class="minus">−${tok(del)}</span>`,`lines changed in ${files.toLocaleString()} files`)}${fact(tok(sub[0]),'tokens used by subagents')}
+      ${fact(`<span class="plus">+${tok(add)}</span> <span class="minus">−${tok(del)}</span>`,`lines changed in ${fileSet.size.toLocaleString()} files`)}${fact(tok(sub[0]),'tokens used by subagents')}
       ${fact(((tools.WebSearch||0)+(tools.WebFetch||0)).toLocaleString(),'web searches and pages')}${fact(compact.toLocaleString(),'times compacted')}</div>
     <div class="ucard"><div class="hbars">${tRows.map(([k,n])=>`<div class="hrow" data-tip="${esc(`${k}: ${plural(n,'call')}`)}"><span class="lab"><span>${esc(k)}</span></span><span class="track"><i style="width:${n/tMax*100}%"></i></span><span class="val">${n.toLocaleString()}</span></div>`).join('')||'<p class="rempty">No tool calls.</p>'}</div></div></section>`;
 
@@ -221,7 +221,7 @@ function renderUsage(){
       <button class="btn" data-act="usage-refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/></svg>Refresh</button>
       <span class="u-upd">Updated ${esc(new Date(usageAt).toLocaleTimeString())}</span></div>
     ${summary}
-    ${hasHist?`<p class="unote">Before ${esc(since)} the numbers come from Claude Code's <code>/stats</code> (as of ${esc(fmtDay(kt(H.asOf),{day:'numeric',month:'short'}))}; it updates when you open it): for those days only activity, tokens per model and value are known. <code>/stats</code> counts a reply once for each line it's stored in, so its token numbers are about twice too high; this page corrects for that.</p>`:''}
+    ${hasHist?`<p class="unote">Before ${esc(since)} the numbers come from Claude Code's <code>/stats</code> (${H.asOf?`as of ${esc(fmtDay(kt(H.asOf),{day:'numeric',month:'short'}))}; `:''}it updates when you open it): for those days only activity, tokens per model and value are known. <code>/stats</code> counts a reply once for each line it's stored in, so its token numbers are about twice too high; this page corrects for that.</p>`:''}
     ${tokens}${overtime}${activity}${modelsSec}${placesSec}${toolsSec}${valueSec}${srTable}
   </div>`;
 }

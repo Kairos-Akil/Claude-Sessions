@@ -12,7 +12,7 @@ const AUTO_MODES=new Set(['auto','bypassPermissions']); // where Claude Code rec
 const MODE_NAME={default:'manual',acceptEdits:'accept-edits',plan:'plan',dontAsk:'don\'t-ask'};
 const BASH_DIFF_SINCE='2.1.269';
 const strings=v=>Array.isArray(v)?v.filter(p=>typeof p==='string'):[];
-const lineCount=s=>s?String(s).split('\n').length:0;
+const lineCount=s=>s?String(s).replace(/\n$/,'').split('\n').length:0; // "a\nb\n" is 2 lines
 const olderThan=(v,w)=>{const a=v.split('.').map(Number),b=w.split('.').map(Number);for(let i=0;i<3;i++)if((a[i]||0)!==(b[i]||0))return (a[i]||0)<(b[i]||0);return false};
 
 // Every file change in one transcript. agent: {id, desc} for a subagent's transcript.
@@ -40,7 +40,9 @@ function collectChanges(lines,agent=null){
       x.end=ts;if(b.is_error)x.bad=true;
       if(x.path){ // Edit or Write: what was really saved
         if(Array.isArray(r.structuredPatch)&&r.structuredPatch.length){x.hunks=r.structuredPatch;Object.assign(x,hunkCount({hunks:x.hunks}))}
-        x.userModified=r.userModified===true;continue}
+        x.userModified=r.userModified===true;
+        if(r.type==='create'||r.type==='update')x.wrote=r.type==='create'; // a Write that overwrote a file isn't "new"
+        continue}
       const d=r.bashEditDiff;if(!d||typeof d!=='object')continue; // a command Claude Code recorded nothing for
       x.recorded=true;
       const files=bashFiles(r),seen=new Set(files.map(f=>f.filePath)),created=new Set(strings(d.createdFiles)),deleted=new Set(strings(d.deletedFiles));
@@ -128,7 +130,7 @@ function loadTouched(cmds){
   if(key===touchKey)return;touchKey=key;
   if(touched?.id!==id)touched=null;
   if(!done||!session.cwd)return;
-  getJSON('/api/touched?id='+encodeURIComponent(id),20e3).then(t=>{if(touchKey===key){touched={...t,id};renderRail()}}).catch(()=>{});
+  getJSON('/api/touched?id='+encodeURIComponent(id),20e3).then(t=>{if(touchKey===key){touched={...t,id};renderRail()}}).catch(()=>{if(touchKey===key)touchKey=''}); // failed: try again on the next update
 }
 function loadAgentChanges(){
   const id=session.id,n=(session.subagents||[]).length,key=`${id}:${n}`;
@@ -137,7 +139,7 @@ function loadAgentChanges(){
   agentKey=key;agentAt=Date.now();
   getJSON('/api/agent-changes?id='+encodeURIComponent(id),20e3).then(r=>{if(session.id!==id)return;
     const per=(r.agents||[]).map(a=>collectChanges(a.lines||[],{id:a.agentId,desc:a.description||'Subagent'}));
-    agentCh={id,edits:per.flatMap(c=>c.edits),cmds:per.flatMap(c=>c.cmds),unlisted:per.reduce((s,c)=>s+c.unlisted,0)};renderRail()}).catch(()=>{});
+    agentCh={id,edits:per.flatMap(c=>c.edits),cmds:per.flatMap(c=>c.cmds),unlisted:per.reduce((s,c)=>s+c.unlisted,0)};renderRail()}).catch(()=>{agentKey=''});
 }
 
 // Everything the Files changed card and the changes dialog need, for the open session

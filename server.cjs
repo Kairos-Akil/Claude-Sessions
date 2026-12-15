@@ -6,7 +6,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), crypto
 const { HOME, CLAUDE, expand, tilde } = require('./server/paths.cjs');
 const { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, subagentChanges, usageTotals } = require('./server/sessions.cjs');
 const { readable, configGroups, claudeDir, beforeAfter } = require('./server/setup.cjs');
-const { changedFiles, recording } = require('./server/touched.cjs');
+const { changedFiles, recording, scannable } = require('./server/touched.cjs');
 
 const PORT = Number(process.env.CLAUDE_SESSIONS_PORT) || 4567; // change it with CLAUDE_SESSIONS_PORT=… (startServer.sh reads it too)
 const PUBLIC = path.join(__dirname, 'public');
@@ -23,13 +23,14 @@ function loadKey() {
   const k = crypto.randomBytes(24).toString('hex'); fs.writeFileSync(KEY_FILE, k + '\n', { mode: 0o600 }); return k;
 }
 const KEY = loadKey();
-const isKey = k => typeof k === 'string' && k.length === KEY.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(KEY));
+// Compared as bytes: a key with non-ASCII characters can match in length as text but not as bytes
+const isKey = k => { if (typeof k !== 'string') return false; const a = Buffer.from(k), b = Buffer.from(KEY); return a.length === b.length && crypto.timingSafeEqual(a, b); };
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const ORIGINS = new Set([...HOSTS].map(h => `http://${h}`));
 
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in public/js/core.js.
-const UI_VERSION = '12';
+const UI_VERSION = '13';
 
 // The browser may only run this page's own script files, load its own styles and fonts, and talk to this server.
 // Transcripts contain text from websites and tools; this is a second line of defence behind the page's HTML escaping.
@@ -106,7 +107,7 @@ async function handle(req, res) {
     case '/api/touched': { // files in the session's folder that changed while it ran (see server/touched.cjs)
       const s = session(), from = Date.parse(s.started) || 0;
       const rec = recording(s.cwd);
-      if (!s.cwd || !from || !fs.existsSync(s.cwd)) return send(res, 200, { files: [], partial: false, ...rec });
+      if (!s.cwd || !from || !scannable(s.cwd) || !fs.existsSync(s.cwd)) return send(res, 200, { files: [], partial: false, ...rec });
       return send(res, 200, { ...changedFiles(s.cwd, from - 2000, s.mtime + 5000), ...rec });
     }
     case '/api/agent-changes': return send(res, 200, { agents: await subagentChanges(session()) }); // files subagents changed
