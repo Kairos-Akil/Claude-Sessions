@@ -110,6 +110,10 @@ dialog[open]{display:flex;flex-direction:column}
 .lg-tools b{color:var(--ink);margin-right:.3rem}
 .lg-note{color:var(--muted)}.lg-note b{margin-right:.3rem}
 .lg-stop{color:var(--err);font-weight:600}
+.lg-run{display:inline-flex;align-items:center;gap:.45rem;border:1px solid var(--sky);border-radius:999px;background:var(--raise);padding:.3rem .8rem;color:var(--ink-2);max-width:100%}
+.lg-run::before{content:'';flex:none;width:.45rem;height:.45rem;border-radius:50%;background:var(--sky)}
+.lg-run b{color:var(--ink)}
+.lg-turn{display:flex;align-items:center;gap:.7rem;color:var(--muted)}.lg-turn::before,.lg-turn::after{content:'';flex:1;border-top:1px solid var(--rule)}.lg-turn b{color:var(--ink-2);margin-left:.25rem}
 .lg-ctx{border:1px dashed color-mix(in srgb,var(--ctx) 55%,transparent);border-radius:var(--r-sm);padding:.4rem .7rem;color:var(--muted)}
 .lg-ctx b{color:var(--ctx);margin-right:.3rem}
 .ab-three{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}

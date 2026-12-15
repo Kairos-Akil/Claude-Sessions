@@ -13,27 +13,31 @@ const ICONS={
   note:'<path d="M4 5h12v8H9l-3.5 3v-3H4z"/>',
   usage:'<path d="M3 17h14M5.5 14V9M10 14V4.5M14.5 14v-6"/>',
   setup:'<circle cx="10" cy="10" r="2.6"/><path d="M10 2.5v2.2M10 15.3v2.2M2.5 10h2.2M15.3 10h2.2M4.7 4.7l1.6 1.6M13.7 13.7l1.6 1.6M4.7 15.3l1.6-1.6M13.7 6.3l1.6-1.6"/>',
+  live:'<circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/>',
   term:'<rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="m6 8.5 2 1.5-2 1.5M10 12h4"/>',
   theme:'<path d="M15.5 12.5A6 6 0 0 1 7.5 4.5a6 6 0 1 0 8 8z"/>'};
 // The quick tour: what each part does, in plain words, and how to get there
 const TOUR=[
-  ['folders','Every session in one place','All your Claude Code sessions from every project, sorted into folders like in VS Code. Newest on top, and a dot tells you when Claude is waiting for you.','<kbd>/</kbd> search by title, message or folder'],
+  ['folders','Every session in one place','All your Claude Code sessions from every project, sorted into folders like in VS Code. Newest on top. A green dot pulses while Claude works, and <b>Needs you</b> shows when it’s waiting for you.','<kbd>/</kbd> search by title, message or folder'],
+  ['live','Live while Claude works','An open session follows along as Claude works, with what it’s doing right now: <b>Clauding… · 12s</b>, or <b>Waiting for your permission to use Bash</b>. Like in the terminal, the timer stops while it waits for you.',''],
   ['views','Three ways to read','<b>Answers only</b> is just the conversation. <b>Normal</b> adds what Claude did and thought. <b>Full context</b> adds what Claude was told that you never see.','<kbd>Ctrl+O</kbd> switch views'],
   ['image','Pictures, not “[image]”','Screenshots you sent and the ones Claude took to check its work show up as real pictures. Click one to see it big.',''],
-  ['panel','Session details','The panel on the right: how long Claude worked, how full its context got, which files it changed (before and after), what it read and ran, and where it’s all saved.','<kbd>D</kbd> show or hide it'],
+  ['panel','Session details','The panel on the right: how long Claude worked, how full its context got, which files it changed (also with commands, each change as a diff), what it read and ran, and where it’s all saved.','<kbd>D</kbd> show or hide it'],
   ['agent','Subagents','When Claude hands a job to a helper, you get a blue card with the task it gave, the report it got back, and everything the helper did.',''],
   ['note','Claude Code → Claude','The grey lines are notes Claude Code slipped into the conversation: reminders, loaded skills, a report arriving. Claude reads them, so now you can too.',''],
   ['usage','Usage','Your tokens per day and model, when you work, every model and project, and what it all would have cost at API prices.','<button class="btn small" data-act="usage">Open Usage</button><kbd>U</kbd>'],
   ['setup','Claude setup','Every setting explained in plain words, your CLAUDE.md files, and Claude’s memory sorted by project.','<button class="btn small" data-act="setup">Open Claude setup</button><kbd>S</kbd>'],
   ['term','Back to the terminal','<b>Copy resume command</b> at the top of a session gives you the exact command to pick it up in the terminal.',''],
-  ['theme','Make it yours','Light, dark or OLED, three text sizes, and a notification when Claude finishes or needs you.','<button class="btn small" data-act="settings">Open Settings</button>']];
+  ['theme','Make it yours','Light, dark or OLED, three text sizes, a notification when Claude finishes or needs you, and your plan, to compare it with on Usage.','<button class="btn small" data-act="settings">Open Settings</button>']];
 // How to read a session: each look in a conversation, and what it means
 const LEGEND=[
   ['<span class="lg lg-card">Claude asked you</span>','Claude asked you something or proposed a plan. Your answer is underneath.'],
   ['<span class="lg lg-card lg-agent">Subagent</span>','A helper Claude sent off on its own.'],
   ['<span class="lg lg-think">Hmm, the test fails because…</span>','Claude’s thinking: how it worked out what to do.'],
-  ['<span class="lg lg-tools"><b>Used 3 tools</b> Read · Edit · Bash</span>','Tool calls, folded. Open them to see exactly what went in and what came back.'],
+  ['<span class="lg lg-tools"><b>Used 3 tools</b> Read · Edit · Bash</span>','Tool calls, folded. Open them to see exactly what went in and what came back, code in colour.'],
   ['<span class="lg lg-note"><b>Claude Code → Claude</b> Reminder: …</span>','A note from Claude Code to Claude.'],
+  ['<span class="lg lg-run">Waiting for your permission to use <b>Bash</b></span>','Claude is still at work on the last message, or waiting for you. It stays in view at the bottom; click it to jump to the end.'],
+  ['<span class="lg lg-turn">Churned for <b>46s</b></span>','How long Claude worked on your message, in Claude Code’s own words (Baked, Brewed, Cogitated…).'],
   ['<span class="lg lg-stop">■ You interrupted Claude</span>','You pressed Esc and stopped it.'],
   ['<span class="lg lg-ctx"><b>Context</b> CLAUDE.md files</span>','What Claude received before it started. Only in <i>Full context</i>.']];
 let aboutDrawn=false;
@@ -48,7 +52,7 @@ function openAbout(){
     </header>
 
 
-    <section><h4>A quick tour <span>Ten things worth knowing</span></h4>
+    <section><h4>A quick tour <span>${TOUR.length} things worth knowing</span></h4>
       <div class="ab-grid">${TOUR.map(([i,t,p,tr])=>`<div class="ab-card">${ico(ICONS[i])}<h5>${t}</h5><p>${p}</p>${tr?`<div class="ab-try">${tr}</div>`:''}</div>`).join('')}</div></section>
 
     <section><h4>How to read a session <span>Every colour means something</span></h4>
@@ -58,7 +62,7 @@ function openAbout(){
       <div class="ab-three">
         <div><b>It only reads.</b> It never sends messages to Claude, and never changes or deletes a file.</div>
         <div><b>It stays on your computer.</b> Nothing goes to the internet; even the fonts are local.</div>
-        <div><b>It’s only for you.</b> A key in this folder’s <code>.token</code> file keeps other users of the computer out.</div>
+        <div><b>It’s only for you.</b> A key only your user account can read keeps other users of the computer out.</div>
       </div></section>
 
     <section><h4>Where your data lives</h4>
