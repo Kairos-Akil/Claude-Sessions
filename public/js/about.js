@@ -23,7 +23,7 @@ const TOUR=[
   ['panel','Session details','The panel on the right: how long Claude worked, how full its context got, which files it changed (before and after), what it read and ran, and where it’s all saved.','<kbd>D</kbd> show or hide it'],
   ['agent','Subagents','When Claude hands a job to a helper, you get a blue card with the task it gave, the report it got back, and everything the helper did.',''],
   ['note','Claude Code → Claude','The grey lines are notes Claude Code slipped into the conversation: reminders, loaded skills, a report arriving. Claude reads them, so now you can too.',''],
-  ['usage','Usage','Your messages and Claude’s tokens per day, hour of day, model and project.','<button class="btn small" data-act="usage">Open Usage</button><kbd>U</kbd>'],
+  ['usage','Usage','Your tokens per day and model, when you work, every model and project, and what it all would have cost at API prices.','<button class="btn small" data-act="usage">Open Usage</button><kbd>U</kbd>'],
   ['setup','Claude setup','Every setting explained in plain words, your CLAUDE.md files, and Claude’s memory sorted by project.','<button class="btn small" data-act="setup">Open Claude setup</button><kbd>S</kbd>'],
   ['term','Back to the terminal','<b>Copy resume command</b> at the top of a session gives you the exact command to pick it up in the terminal.',''],
   ['theme','Make it yours','Light, dark or OLED, three text sizes, and a notification when Claude finishes or needs you.','<button class="btn small" data-act="settings">Open Settings</button>']];

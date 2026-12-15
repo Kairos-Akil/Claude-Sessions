@@ -207,6 +207,11 @@ function renderUsage(){
         ${mRows.filter(r=>r[1].val>0).sort((a,b)=>b[1].val-a[1].val).map(([m,x])=>`<div class="hrow" data-tip="${esc(`${modelName(m)||m}: ${money(x.val)}${x.est?' (partly estimated)':''}`)}"><span class="lab">${famDot(famOf(m))}<span>${esc(modelName(m)||m)}</span></span><span class="track"><i class="f-${famOf(m).toLowerCase()}" style="width:${x.val/vMax*100}%"></i></span><span class="val">${money(x.val)}</span></div>`).join('')}
         ${bg?`<div class="hrow" data-tip="${esc('Requests Claude Code makes in the background, which never appear in a transcript (for example to name sessions)')}"><span class="lab"><span class="fdot f-other"></span><span>Background</span></span><span class="track"><i class="f-other" style="width:${bg/vMax*100}%"></i></span><span class="val">${money(bg)}</span></div>`:''}</div></div></div></section>`;
 
+  // The period in one sentence, at the top. Messages, sessions and replies only come from the transcripts, so when the
+  // period reaches back further it says since when.
+  const replies=days.reduce((a,d)=>a+(d.T?.replies||0),0),when=hasHist?`Since ${esc(since)}`:P==='all'?'Since your first session':`In the last ${nDays} days`;
+  const summary=`<p class="usum">${when} you sent <b>${T.prompts.toLocaleString()}</b> message${T.prompts===1?'':'s'} in <b>${sessionsIn.length.toLocaleString()}</b> session${sessionsIn.length===1?'':'s'}. Claude replied <b>${replies.toLocaleString()}</b> time${replies===1?'':'s'}, wrote <b>${tok(R.out)}</b> tokens and read <b>${tok(readAll)}</b>.</p>`;
+
   // The numbers per day as a table, for screen readers (the charts are pictures to them)
   const srTable=`<div class="sr"><table><caption>${esc(label)}, per day</caption><tr><th>Day</th><th>Your messages</th><th>Tokens</th><th>Written</th><th>Read</th><th>Working time</th><th>API value</th></tr>${days.filter(d=>d.act||d.tok).map(d=>`<tr><td>${esc(fmtDay(d.t))}</td><td>${d.prompts??'unknown'}</td><td>${tok(d.tok)}</td><td>${d.out!=null?tok(d.out):'unknown'}</td><td>${d.read!=null?tok(d.read):'unknown'}</td><td>${d.work!=null?dur(d.work):'unknown'}</td><td>${money(d.val)}${d.src==='h'?' (estimated)':''}</td></tr>`).join('')}</table></div>`;
 
@@ -215,6 +220,7 @@ function renderUsage(){
       <div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['90','90 days'],['all','All time']].map(([k,l])=>`<button data-period="${k}" aria-pressed="${k===P}">${l}</button>`).join('')}</div>
       <button class="btn" data-act="usage-refresh"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v2.7h-2.7"/></svg>Refresh</button>
       <span class="u-upd">Updated ${esc(new Date(usageAt).toLocaleTimeString())}</span></div>
+    ${summary}
     ${hasHist?`<p class="unote">Before ${esc(since)} the numbers come from Claude Code's <code>/stats</code> (as of ${esc(fmtDay(kt(H.asOf),{day:'numeric',month:'short'}))}; it updates when you open it): for those days only activity, tokens per model and value are known. <code>/stats</code> counts a reply once for each line it's stored in, so its token numbers are about twice too high; this page corrects for that.</p>`:''}
     ${tokens}${overtime}${activity}${modelsSec}${placesSec}${toolsSec}${valueSec}${srTable}
   </div>`;

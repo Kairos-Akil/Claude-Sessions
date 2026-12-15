@@ -8,6 +8,9 @@
 .u-upd{font-size:var(--fs-xs);color:var(--muted)}
 .unote{font-size:var(--fs-xs);color:var(--muted);margin:.8rem 0 0;max-width:62em;line-height:1.5}
 .usage-in code{font-size:.95em}
+/* The period in one sentence */
+.usum{font:400 1.2rem/1.55 var(--serif);color:var(--ink-2);margin:1.1rem 0 0;max-width:40em}
+.usum b{font-weight:600;color:var(--clay-ink)}
 
 /* Sections: one topic each, with room around them so unrelated things don't pile up */
 .usec{margin-top:2.8rem}

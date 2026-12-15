@@ -1,5 +1,6 @@
 // Claude Sessions: a local web page for browsing your Claude Code sessions. Run: node server.cjs  ->  http://localhost:4567
-// It never writes, deletes or runs anything: it only reads files under ~/.claude (plus CLAUDE.md files).
+// It never writes, deletes or runs anything: it only reads files under ~/.claude (plus CLAUDE.md files), and lists the
+// names and change times (never the contents) of the files in a session's folder, for Files changed.
 // This file starts the server, checks every request and routes it; the work happens in server/*.cjs.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { HOME, CLAUDE, expand, tilde } = require('./server/paths.cjs');

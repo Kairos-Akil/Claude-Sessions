@@ -68,9 +68,9 @@ Everything Claude remembered, grouped by the project it belongs to, with a one-l
 
 ### And a lot of small things
 
-- **Files changed:** each edit as a diff, or the whole file before and after.
+- **Files changed:** each edit as a diff, or the whole file before and after. Changes Claude made with commands too, as Claude Code recorded them, and an honest guess (marked as one) where it recorded nothing.
 - **Subagents:** what Claude handed off, the report it got back, and everything the subagent did.
-- **Usage:** your messages and Claude's tokens per day, hour, model and project.
+- **Usage:** tokens per day and model, what Claude wrote and read, when you work, every model and project, and what it all would have cost at API prices, against your plan. Older history comes from Claude Code's `/stats`.
 - **Timeline and context:** how long Claude worked on each message, and how full its memory of the conversation was.
 - **Comfort:** light, dark and OLED themes, three text sizes, keyboard shortcuts, notifications when Claude needs you, and links straight to a single message.
 
@@ -181,13 +181,16 @@ Everything is read from Claude Code's own files:
 server.cjs              starts the server, checks every request, routes it
 server/
   paths.cjs             where Claude Code keeps its files; small path helpers
-  sessions.cjs          the session list, transcripts, subagents, usage numbers
+  sessions.cjs          the session list, transcripts, subagents, what Claude Code is doing right now
+  usage.cjs             the Usage page's numbers, from the transcripts and Claude Code's /stats cache
+  prices.cjs            API prices per model (Claude Code's own price list), for the API value
+  touched.cjs           files that changed in a session's folder (for changes Claude Code didn't record)
   setup.cjs             Claude's own files for the Setup panel; before / after of edited files
 public/                 everything the browser loads
   index.html            page structure only
   css/                  one file per area: base, layout, overview, conversation, details, dialogs, usage, responsive
-  js/                   one file per feature (theme, core, sidebar, overview, usage, markdown, transcript,
-                        session, details, dialogs, settings, modes, strip, setup, about, main), loaded in that order
+  js/                   one file per feature (theme, core, highlight, sidebar, overview, usage, markdown, transcript,
+                        session, details, changes, dialogs, settings, modes, strip, setup, about, main), loaded in that order
   fonts/                the three fonts and their licence, OFL.txt
 docs/screenshots/       the pictures in this README
 start.cjs               (re)starts the server and opens the page; works on every system

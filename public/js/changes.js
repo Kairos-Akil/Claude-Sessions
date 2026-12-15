@@ -85,8 +85,8 @@ function bashRecording(main,rec,guessed){
 function recordingHtml(st,quiet){
   if(!st)return '';
   if(st.state==='on')return '<p class="rec ok">Changes made by commands: <b>recorded</b> by Claude Code.</p>';
-  // Auto mode, nothing recorded, and no file changed while a command ran: most likely nothing to record
-  if(st.why==='auto'&&quiet)return '<p class="rec ok">Changes made by commands: none recorded.</p>';
+  // Auto mode, nothing recorded, and no file changed while a command ran: most likely nothing to record, so say nothing
+  if(st.why==='auto'&&quiet)return '';
   const why=st.why==='git'?'This folder isn\'t a git project, and Claude Code can only record them in one.'
     :st.why==='old'?`This session used Claude Code ${esc(st.version)}; recording needs ${BASH_DIFF_SINCE} or newer.`
     :st.why==='disabled'?'<code>bashEditDiffEnabled</code> is set to false in your settings.json.'
