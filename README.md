@@ -24,7 +24,7 @@ Honestly, not knowing exactly what the AI does and sees makes me nervous. So I b
 
 ### All your sessions, at a glance
 
-Every session from every project, sorted into folders, newest first. Click one and you're in. No `/resume`, no scrolling through a list in the terminal. You'll still need the terminal to actually talk to Claude, though. A badge tells you when Claude is waiting for your answer.
+Every session from every project, sorted into folders, newest first. Click one and you're in. No `/resume`, no scrolling through a list in the terminal. You'll still need the terminal to actually talk to Claude, though. A green dot shows where Claude is working right now, and a badge tells you when it's waiting for you. An open session follows along live: you see what Claude is doing, and when it waits for your permission.
 
 <div align="center">
 <img src="./docs/screenshots/overview.png" alt="The overview: recent sessions and the folder sidebar" width="760" />
@@ -71,6 +71,7 @@ Everything Claude remembered, grouped by the project it belongs to, with a one-l
 - **Files changed:** each edit as a diff, or the whole file before and after. Changes Claude made with commands too, as Claude Code recorded them, and an honest guess (marked as one) where it recorded nothing.
 - **Subagents:** what Claude handed off, the report it got back, and everything the subagent did.
 - **Usage:** tokens per day and model, what Claude wrote and read, when you work, every model and project, and what it all would have cost at API prices, against your plan. Older history comes from Claude Code's `/stats`.
+- **Live:** while Claude works, the end of the session says what it's doing and for how long ("Clauding… · 12s", "Waiting for your permission to use Bash"); the timer stops while it waits for you, like in the terminal.
 - **Timeline and context:** how long Claude worked on each message, and how full its memory of the conversation was.
 - **Comfort:** light, dark and OLED themes, three text sizes, keyboard shortcuts, notifications when Claude needs you, and links straight to a single message.
 
@@ -144,6 +145,8 @@ On Linux the page opens in a new window with Firefox and Chromium-based browsers
 - **"Claude Sessions didn't start":** the reason is in `server.log`.
 - **Very large sessions** (hundreds of MB) take a moment to open. After that, only what's new is loaded.
 - **Before → now says the original is gone:** Claude Code cleans up old file backups, so very old sessions may not have them anymore.
+- **Sessions from Claude Code in Docker or a dev container don't show up:** they're saved in the container's own `~/.claude`. Mount it to a folder on your computer (e.g. `-v ~/claude-docker:/home/node/.claude`), run the container as your user (`--user $(id -u)`), and start Claude Sessions with `CLAUDE_CONFIG_DIR=~/claude-docker` (on another port if your normal one is running).
+- **A dot on the ⓘ next to the title:** your Claude Code is newer than this version of the app was made for. Most of it works as before; About says what may be out of date.
 
 ### Security
 
@@ -153,7 +156,7 @@ The server listens on `127.0.0.1` only, and only you can read your sessions thro
 - **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
 - **The start script** only ever stops its own server (it checks that the server knows this folder's key): if another program uses the port, it says so and leaves it alone.
 
-The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown. The Setup panel and before → now can only open Claude Code's own files and files a session itself recorded as edited.
+The page may only run its own script files (Content Security Policy), and everything from a transcript is HTML-escaped before it's shown. The Setup panel and before → now can only open Claude Code's own files (a project's `CLAUDE.md` and `.claude/` files only from folders you used Claude Code in, also after following links) and files a session itself recorded as edited. For **Files changed**, the server lists the names and change times of the files in a session's folder, never their contents, and only for folders in your home folder.
 
 ### Where the data comes from
 
@@ -168,6 +171,13 @@ Everything is read from Claude Code's own files:
 | Settings | `~/.claude/settings.json`, `<project>/.claude/settings.json`, `<project>/.claude/settings.local.json` |
 | Instructions | `~/.claude/CLAUDE.md`, `<project>/CLAUDE.md` |
 | Skills, subagent definitions, commands, plans | `~/.claude/skills`, `agents`, `commands`, `plans` (and the project's `.claude/`) |
+| What a running Claude Code is doing (working, waiting for permission) | `~/.claude/sessions/<pid>.json` |
+| Usage history from before the oldest saved session | `~/.claude/stats-cache.json` (what `/stats` keeps) |
+| Files a command changed that Claude Code didn't record | names and change times in the session's folder |
+
+### Versions
+
+This is **Claude Sessions 1.0.0**, made for **Claude Code 2.1.322**. About shows both, next to the Claude Code version you use. Some things are tied to a Claude Code version (API prices, the settings list, a few transcript details), so a much newer Claude Code can make them go out of date.
 
 ### Tech stack
 
@@ -181,6 +191,7 @@ Everything is read from Claude Code's own files:
 server.cjs              starts the server, checks every request, routes it
 server/
   paths.cjs             where Claude Code keeps its files; small path helpers
+  claude-version.cjs    this app's version, and the Claude Code version it was made for
   sessions.cjs          the session list, transcripts, subagents, what Claude Code is doing right now
   usage.cjs             the Usage page's numbers, from the transcripts and Claude Code's /stats cache
   prices.cjs            API prices per model (Claude Code's own price list), for the API value
@@ -194,6 +205,7 @@ public/                 everything the browser loads
   fonts/                the three fonts and their licence, OFL.txt
 docs/screenshots/       the pictures in this README
 test/app.test.cjs       the tests: file access, the key, reading transcripts, Usage numbers (node --test)
+CLAUDE.md               notes for Claude Code when working on this project: rules, tests, what to check after a Claude Code update
 start.cjs               (re)starts the server and opens the page; works on every system
 startServer.sh          runs start.cjs (Linux, macOS)
 startServer.cmd         runs start.cjs (Windows, double-click)
