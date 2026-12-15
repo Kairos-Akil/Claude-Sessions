@@ -1,7 +1,7 @@
 /* ---------- Basics ---------- */
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
-const UI_VERSION='11';
+const UI_VERSION='12';
 // Every API call carries the key (see KEY below); without it the server refuses, and the page explains how to open it
 async function getJSON(url,ms=0){const r=await fetch(url,{headers:{'X-Key':KEY},signal:ms?AbortSignal.timeout(ms):undefined}); // ms: give up after that long
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();
@@ -60,7 +60,7 @@ function stamp(t){const d=new Date(t);if(t>=midnight())return clock(t);if(t>=mid
 // Numbers use your locale's decimal mark, like the dates do (12,3k in German, 12.3k in English)
 const num=(x,d)=>x.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d});
 const kb=n=>n<1e3?n+' B':n<1e6?num(n/1e3,0)+' KB':n<1e9?num(n/1e6,1)+' MB':num(n/1e9,2)+' GB';
-const tok=n=>n<1e3?String(n):n<1e6?num(n/1e3,n<1e4?1:0)+'k':num(n/1e6,2)+'M';
+const tok=n=>n<1e3?String(Math.round(n)):n<1e6?num(n/1e3,n<1e4?1:0)+'k':n<1e9?num(n/1e6,2)+'M':num(n/1e9,2)+'B';
 // claude-opus-5-5 → Opus 5.5, claude-sonnet-4-20250514 → Sonnet 4, older claude-3-5-sonnet-… → Sonnet 3.5;
 // cloud provider prefixes (us.anthropic.…, anthropic.…) are dropped
 const modelName=m=>{const id=String(m||'').replace(/^([a-z]{2}\.)?anthropic\./,'');const cap=w=>w[0].toUpperCase()+w.slice(1);

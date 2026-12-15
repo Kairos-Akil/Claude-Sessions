@@ -12,6 +12,9 @@ function showSettings(){
     <section class="pref"><h3>Sessions</h3>
       <label class="check"><input type="checkbox" name="pref" value="showAuto"${showAuto()?' checked':''}><span>Show automatic sessions<small>Sessions a program started instead of you, for example a plugin's background security review. They're labelled Automatic. Their tokens always count on the Usage page.</small></span></label>
       <label class="check"><input type="checkbox" name="pref" value="showCopies"${showCopies()?' checked':''}><span>Show copies left behind by resuming<small>Resuming a session can save the conversation again under a new id and leave the old file behind. Claude Code's <code>/resume</code> hides these copies. They're labelled Copy. The Usage page counts them only once.</small></span></label></section>
+    <section class="pref"><h3>Usage</h3>
+      <div class="prow"><span>Your plan</span><div class="seg" role="group" aria-label="Your plan">${[['','Not set'],['pro','Pro $20'],['max5','Max $100'],['max20','Max $200']].map(([k,l])=>`<button data-set-plan="${k}" aria-pressed="${(store.get('plan')||'')===k}">${l}</button>`).join('')}</div></div>
+      <p class="pnote">Claude Code doesn't save which plan you're on. The Usage page compares your API value with it, per month.</p></section>
     <section class="pref"><h3>Reading</h3>
       <label class="check"><input type="checkbox" name="pref" value="resume"${store.get('resume')!=='0'?' checked':''}><span>Reopen sessions where I left off<small>Otherwise a session opens at its first message. Sessions that are active right now always open at the end.</small></span></label></section>
     <section class="pref"><h3>Notifications</h3>

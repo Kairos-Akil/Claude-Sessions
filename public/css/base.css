@@ -30,6 +30,10 @@
   --shadow-sm:0 1px 2px rgb(20 20 19 / .1); --shadow-lg:0 20px 60px rgb(0 0 0 / .3);
   --chart:#C96442; /* bars on the Usage page; checked with the dataviz validator (contrast and lightness) on both surfaces */
   --h-attr:#6A55A3; --h-com:#7D7B72; --h-ln:#B0AEA4; /* code colours (highlight.js); the others reuse clay, ok, mem, sky, ctx */
+  /* Model families on the Usage page: a fixed colour each (never by rank), checked with the dataviz validator against the
+     card surfaces (light #FFFFFF; dark #30302E and OLED #141413): every check passes, three light ones need the hover
+     numbers and table that the page has anyway */
+  --f-opus:#eb6834; --f-sonnet:#2a78d6; --f-fable:#1baf7a; --f-haiku:#eda100; --f-mythos:#e87ba4; --f-other:#9A978D;
   font-size:16px; color-scheme:light;
 }
 /* Dark theme: chosen in Settings, or following your system when Settings says "System" (set by the script in <head>) */
@@ -42,6 +46,7 @@
   --shadow:0 1px 2px rgb(0 0 0 / .4),0 4px 16px rgb(0 0 0 / .3);
   --btn-bg:var(--clay); --btn-fg:#1F1E1D; --sky-ink:#8DB4DD; --set-c:var(--sky-ink); --chart:#D0714F;
   --h-attr:#B7A6E3; --h-com:#8C8A82; --h-ln:#5F5D57;
+  --f-opus:#d95926; --f-sonnet:#3987e5; --f-fable:#199e70; --f-haiku:#c98500; --f-mythos:#d55181; --f-other:#77746C;
   --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
   color-scheme:dark;
 }

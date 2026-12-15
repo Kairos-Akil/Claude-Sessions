@@ -44,6 +44,9 @@ document.addEventListener('click',e=>{
   const sz=e.target.closest('[data-set-size]');if(sz){setSize(sz.dataset.setSize);sz.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===sz)))}
   const th=e.target.closest('[data-set-theme]');if(th){store.set('theme',th.dataset.setTheme);applyTheme();th.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===th)))}
   const pd=e.target.closest('[data-period]');if(pd){usagePeriod=pd.dataset.period;store.set('usagePeriod',usagePeriod);renderUsage()}
+  const um=e.target.closest('[data-umetric]');if(um){usageMetric=um.dataset.umetric;store.set('usageMetric',usageMetric);renderUsage()}
+  const pm=e.target.closest('[data-pmetric]');if(pm){projMetric=pm.dataset.pmetric;store.set('projMetric',projMetric);renderUsage()}
+  const pl=e.target.closest('[data-set-plan]');if(pl){store.set('plan',pl.dataset.setPlan);pl.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===pl)));if(usageData&&!$('usage').classList.contains('hidden'))renderUsage()}
   const cv=e.target.closest('[data-chgview]');if(cv)chgView(cv.dataset.chgview);
   if(e.target.tagName==='DIALOG')e.target.close(); // clicking the dimmed backdrop closes a dialog
 });

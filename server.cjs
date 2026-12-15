@@ -28,7 +28,7 @@ const ORIGINS = new Set([...HOSTS].map(h => `http://${h}`));
 
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in public/js/core.js.
-const UI_VERSION = '11';
+const UI_VERSION = '12';
 
 // The browser may only run this page's own script files, load its own styles and fonts, and talk to this server.
 // Transcripts contain text from websites and tools; this is a second line of defence behind the page's HTML escaping.

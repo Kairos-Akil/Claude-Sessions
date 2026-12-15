@@ -35,7 +35,7 @@ function decodeProject(name) {
   return r;
 }
 
-const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const { newTally, tallyLine, usageTotals: usageSum } = require('./usage.cjs');
 
 // What the session is doing, judged from its last message:
 // done = Claude finished its answer, question / plan = Claude is waiting for your answer or approval,
@@ -58,10 +58,7 @@ function summarize(file, mtime) {
   const hit = cache.get(file);
   if (hit && hit.mtime === mtime) return hit.info;
   const info = { title: '', firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '' };
-  // Usage for the Usage page: per day, per hour of day and per model. One reply can be stored as several lines
-  // sharing a message id and the same usage numbers, so each message id is counted once.
-  const usage = { days: {} }, seen = new Set();
-  const day = t => (usage.days[dayKey(t)] ??= { prompts: 0, out: 0, read: 0, replies: 0, h: Array(24).fill(0), m: {} }); // h = your messages per hour of day, m = tokens Claude wrote per model
+  const usage = newTally(); // for the Usage page (usage.cjs)
   let last = null, leaf = '';
   const msgs = new Set(); // ids of the messages in this file, to spot sessions that are copies of another (see sessions())
   for (const l of fs.readFileSync(file, 'utf8').split('\n')) {
@@ -75,21 +72,10 @@ function summarize(file, mtime) {
     if (j.type === 'custom-title') info.custom = String(j.customTitle || '');
     if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) last = j;
     if ((j.type === 'user' || j.type === 'assistant') && typeof j.uuid === 'string') { msgs.add(j.uuid); leaf = j.uuid; }
-    const ts = Date.parse(j.timestamp) || 0;
-    if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') {
-      info.model = j.message.model;
-      const u = j.message.usage, id = j.message.id;
-      if (u && id && ts && !seen.has(id)) {
-        seen.add(id);
-        const out = u.output_tokens || 0, read = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
-        const d = day(ts); d.out += out; d.read += read; d.replies++; d.m[j.message.model] = (d.m[j.message.model] || 0) + out;
-      }
-    }
+    if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') info.model = j.message.model;
     const p = promptText(j);
-    if (p) {
-      info.prompts++; info.firstPrompt ||= p.slice(0, 200); info.lastPrompt = p.slice(0, 200);
-      if (ts) { const d = day(ts); d.prompts++; d.h[new Date(ts).getHours()]++; }
-    }
+    if (p) { info.prompts++; info.firstPrompt ||= p.slice(0, 200); info.lastPrompt = p.slice(0, 200); }
+    tallyLine(usage, j, !!p);
   }
   info.title = info.custom || info.title || info.firstPrompt.slice(0, 80) || '(empty session)';
   info.state = stateOf(last);
@@ -251,23 +237,23 @@ async function subagentChanges(s) {
   return out;
 }
 
-// Everything the Usage page shows, added up over all sessions
-function usageTotals() {
-  const days = Object.create(null), projects = Object.create(null); // keyed by data from transcripts, so no prototype
-  for (const s of sessions()) {
-    if (s.copyOf) continue; // everything in it is also in the session it was copied into
-    const us = cache.get(s.file)?.usage; if (!us) continue;
-    const p = projects[s.cwd || s.project] ??= { path: s.cwd || s.project, days: Object.create(null) };
-    for (const [d, v] of Object.entries(us.days)) {
-      const t = days[d] ??= { prompts: 0, out: 0, read: 0, replies: 0, sessions: 0, h: Array(24).fill(0), m: Object.create(null) };
-      // automatic sessions count for tokens, but their prompts were written by a program, not by you
-      const yours = s.auto ? 0 : 1;
-      if (yours) v.h.forEach((n, i) => t.h[i] += n);
-      for (const [m, n] of Object.entries(v.m)) t.m[m] = (t.m[m] || 0) + n; t.prompts += v.prompts * yours; t.out += v.out; t.read += v.read; t.replies += v.replies; t.sessions++;
-      const pd = p.days[d] ??= { prompts: 0, out: 0, sessions: 0 }; pd.prompts += v.prompts * yours; pd.out += v.out; pd.sessions++;
+// Subagents' token use, tallied per transcript file like a session's own (cached until the file changes)
+const subCache = new Map();
+function subagentTallies(s) {
+  const out = [];
+  for (const a of subagents(s)) {
+    const f = subagentFile(s, a.agentId); let st; try { st = fs.statSync(f); } catch { continue; }
+    let hit = subCache.get(f);
+    if (!hit || hit.mtime !== st.mtimeMs) {
+      const T = newTally();
+      try { for (const l of fs.readFileSync(f, 'utf8').split('\n')) { if (!l) continue; let j; try { j = JSON.parse(l); } catch { continue; } if (j && typeof j === 'object') tallyLine(T, j, false); } } catch { continue; }
+      subCache.set(f, hit = { mtime: st.mtimeMs, T });
     }
+    out.push(hit.T);
   }
-  return { days, projects: Object.values(projects) };
+  return out;
 }
+// Everything the Usage page shows, added up over all sessions (usage.cjs)
+function usageTotals() { return usageSum(sessions(), s => cache.get(s.file)?.usage, subagentTallies); }
 
 module.exports = { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, subagentChanges, usageTotals, projectDirs, decodeProject };
