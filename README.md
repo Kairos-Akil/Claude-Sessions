@@ -149,7 +149,7 @@ On Linux the page opens in a new window with Firefox and Chromium-based browsers
 
 The server listens on `127.0.0.1` only, and only you can read your sessions through it:
 
-- **Other users of the computer:** every API request needs a key stored in `.token` in this folder, readable by you only. The start script hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage and removes it from the address.
+- **Other users of the computer:** every API request needs a key stored in `.token` in this folder, readable by you only (on Windows in `%LOCALAPPDATA%\Claude Sessions`, which Windows keeps private to your user). The start script hands it to the page once in the address (`#key=…`, a part browsers never send anywhere); the page keeps it in its own storage and removes it from the address.
 - **Other websites:** they can't get the key, the custom header it travels in makes the browser refuse their requests, and the server only answers to `localhost` (no DNS rebinding).
 - **The start script** only ever stops its own server (it checks that the server knows this folder's key): if another program uses the port, it says so and leaves it alone.
 
@@ -193,6 +193,7 @@ public/                 everything the browser loads
                         session, details, changes, dialogs, settings, modes, strip, setup, about, main), loaded in that order
   fonts/                the three fonts and their licence, OFL.txt
 docs/screenshots/       the pictures in this README
+test/app.test.cjs       the tests: file access, the key, reading transcripts, Usage numbers (node --test)
 start.cjs               (re)starts the server and opens the page; works on every system
 startServer.sh          runs start.cjs (Linux, macOS)
 startServer.cmd         runs start.cjs (Windows, double-click)
@@ -206,6 +207,7 @@ launcher/               the menu entry's icon
 - **Script order matters.** The scripts in `public/js/` share one scope; code that runs while the page loads may only use what earlier files define.
 - **When you change the API,** raise `UI_VERSION` in `server.cjs` and `public/js/core.js` together. The page then warns when an old server is still running.
 - **Keep it read-only.** The server only accepts `GET` requests.
+- **Run the tests** before a change goes in: `node --test` in this folder (Node's own test runner, nothing to install). They use a made-up home folder, never your real `~/.claude`.
 
 ---
 

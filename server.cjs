@@ -17,10 +17,12 @@ const PUBLIC = path.join(__dirname, 'public');
 // and sends it with every API request. Without it, another user on the same computer could open this port and read
 // your sessions. Other websites can't get it either, and the custom header it travels in makes the browser refuse
 // their requests anyway; the Host check stops DNS rebinding.
-const KEY_FILE = path.join(__dirname, '.token');
+// On Windows, chmod doesn't make a file private (it only sets read-only), so there the key lives in %LOCALAPPDATA%,
+// which Windows keeps private to your user. start.cjs looks in the same place.
+const KEY_FILE = process.platform === 'win32' && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'Claude Sessions', '.token') : path.join(__dirname, '.token');
 function loadKey() {
   try { const k = fs.readFileSync(KEY_FILE, 'utf8').trim(); if (/^[0-9a-f]{48}$/.test(k)) { fs.chmodSync(KEY_FILE, 0o600); return k; } } catch {}
-  const k = crypto.randomBytes(24).toString('hex'); fs.writeFileSync(KEY_FILE, k + '\n', { mode: 0o600 }); return k;
+  const k = crypto.randomBytes(24).toString('hex'); fs.mkdirSync(path.dirname(KEY_FILE), { recursive: true }); fs.writeFileSync(KEY_FILE, k + '\n', { mode: 0o600 }); return k;
 }
 const KEY = loadKey();
 // Compared as bytes: a key with non-ASCII characters can match in length as text but not as bytes

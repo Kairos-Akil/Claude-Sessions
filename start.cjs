@@ -12,7 +12,9 @@ if (process.platform !== 'win32') process.umask(0o077); // server.log, .token an
 const PORT = Number(process.env.CLAUDE_SESSIONS_PORT) || 4567;
 const PID_FILE = `.pid-${PORT}`; // written by server.cjs, so a restart knows which process to stop
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const readKey = () => { try { return fs.readFileSync('.token', 'utf8').trim(); } catch { return ''; } };
+// The key: in this folder, on Windows in %LOCALAPPDATA% (private to you there; see KEY_FILE in server.cjs)
+const KEY_FILE = process.platform === 'win32' && process.env.LOCALAPPDATA ? require('path').join(process.env.LOCALAPPDATA, 'Claude Sessions', '.token') : '.token';
+const readKey = () => { try { return fs.readFileSync(KEY_FILE, 'utf8').trim(); } catch { return ''; } };
 const run = (cmd, args) => { try { return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch { return ''; } };
 
 class Fail extends Error {}

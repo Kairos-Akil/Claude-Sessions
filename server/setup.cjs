@@ -12,16 +12,24 @@ const { sessions, projectDirs, decodeProject } = require('./sessions.cjs');
 //  - in a project: CLAUDE.md, CLAUDE.local.md, .claude/CLAUDE.md, .claude/settings(.local).json and its skills, agents, commands
 // A memory folder may be a link to somewhere else (for example a notes vault), so for memory the target only has to be a
 // Markdown file; everything else must also match after following links, so a disguised link can't open other files.
+// Project files must belong to a folder you used Claude Code in, or one above it (Claude Code reads CLAUDE.md from the
+// folders above too); before and after following links. So a project anywhere on the computer works, but a file that's
+// only named like CLAUDE.md somewhere else isn't one of your projects' files. Memory notes must be in your home folder.
 const IN_CLAUDE = /^(settings\.json|CLAUDE\.md|skills\/[^/]+\/SKILL\.md|(agents|commands|plans)\/[^/]+\.md)$/;
 const IN_PROJECT = /(\/CLAUDE(\.local)?\.md|\/\.claude\/CLAUDE\.md|\/\.claude\/settings(\.local)?\.json|\/\.claude\/(skills\/[^/]+\/SKILL\.md|(agents|commands)\/[^/]+\.md))$/;
 const inside = (dir, p) => { const r = path.relative(dir, p); return r && !r.startsWith('..') && !path.isAbsolute(r) ? r.split(path.sep).join('/') : null; };
 const isMemory = p => /^[^/]+\/memory\/[^/]+\.md$/.test(inside(PROJ, p) || '');
 const slashes = p => p.split(path.sep).join('/'); // the patterns use /; Windows paths use \
-const allowed = p => isMemory(p) || IN_CLAUDE.test(inside(CLAUDE, p) || '') || IN_PROJECT.test(slashes(p));
+const inHome = p => p === HOME || !!inside(HOME, p);
+// The project a project file belongs to: the folder holding .claude/, or the one holding CLAUDE.md
+const projectOf = p => { const i = slashes(p).lastIndexOf('/.claude/'); return i >= 0 ? p.slice(0, i) : path.dirname(p); };
+// A folder you ran Claude Code in (a session's folder) or one above such a folder
+const usedFolder = dir => sessions().some(s => s.cwd && (s.cwd === dir || !!inside(dir, s.cwd)));
+const allowed = p => isMemory(p) || IN_CLAUDE.test(inside(CLAUDE, p) || '') || (IN_PROJECT.test(slashes(p)) && usedFolder(projectOf(p)));
 function readable(f) {
   if (!allowed(f)) return false;
   let real; try { real = fs.realpathSync(f); } catch { return true; } // a file that doesn't exist yet is shown as "not created"
-  return isMemory(f) ? real.endsWith('.md') : allowed(real);
+  return isMemory(f) ? real.endsWith('.md') && inHome(real) : allowed(real);
 }
 
 // The title and one-line description from a Markdown file's header (--- name: … description: … ---), if it has one
