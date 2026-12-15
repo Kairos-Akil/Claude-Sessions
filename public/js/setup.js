@@ -248,8 +248,8 @@ function drawPFile(){
   else if(!content.trim())body='<p class="note">This file is empty.</p>';
   else if(isJson&&!praw){let obj;try{obj=JSON.parse(content);body=settingsHtml(obj,p)}catch(e){body=`<p class="note err">This file isn't valid JSON (${esc(e.message)}), so Claude Code ignores it.</p><pre class="pre">${esc(content)}</pre>`}}
   else if(isJson&&praw){let shown=content,hid=false;try{const o=JSON.parse(content);if(o&&o.env&&typeof o.env==='object'){for(const k in o.env)o.env[k]='••••';shown=JSON.stringify(o,null,2);hid=true}}catch{}
-    body=`${hid?'<p class="note">Values in <code>env</code> are hidden here too, since they can be secrets.</p>':''}<pre class="pre filebox">${esc(shown)}</pre>`}
-  else body=p.endsWith('.md')?`<div class="md filebox">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre class="pre filebox">${esc(content)}</pre>`;
+    body=`${hid?'<p class="note">Values in <code>env</code> are hidden here too, since they can be secrets.</p>':''}<pre class="pre filebox" data-hl="json">${esc(shown)}</pre>`}
+  else body=p.endsWith('.md')?`<div class="md filebox">${md(content.replace(/^---\n[\s\S]*?\n---\n/,m=>'```yaml\n'+m.slice(4,-5)+'\n```\n'))}</div>`:`<pre class="pre filebox"${hlAttr(langOf(p))}>${esc(content)}</pre>`;
   const v=$('pview');v.innerHTML=top+pathLine+`<div class="vbody">${body}</div>`;
 }
 // Settings explained: every setting in the file with what it does and its value, then common ones you could add

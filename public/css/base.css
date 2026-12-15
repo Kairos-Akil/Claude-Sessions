@@ -29,6 +29,7 @@
   --r-xs:.3rem; --r-sm:.5rem; --r-lg:1rem; /* chips · controls · (--r: cards) · panels and dialogs */
   --shadow-sm:0 1px 2px rgb(20 20 19 / .1); --shadow-lg:0 20px 60px rgb(0 0 0 / .3);
   --chart:#C96442; /* bars on the Usage page; checked with the dataviz validator (contrast and lightness) on both surfaces */
+  --h-attr:#6A55A3; --h-com:#7D7B72; --h-ln:#B0AEA4; /* code colours (highlight.js); the others reuse clay, ok, mem, sky, ctx */
   font-size:16px; color-scheme:light;
 }
 /* Dark theme: chosen in Settings, or following your system when Settings says "System" (set by the script in <head>) */
@@ -40,6 +41,7 @@
   --fc-s:32%; --fc-l:64%;
   --shadow:0 1px 2px rgb(0 0 0 / .4),0 4px 16px rgb(0 0 0 / .3);
   --btn-bg:var(--clay); --btn-fg:#1F1E1D; --sky-ink:#8DB4DD; --set-c:var(--sky-ink); --chart:#D0714F;
+  --h-attr:#B7A6E3; --h-com:#8C8A82; --h-ln:#5F5D57;
   --shadow-sm:0 1px 2px rgb(0 0 0 / .4);
   color-scheme:dark;
 }

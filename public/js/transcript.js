@@ -102,6 +102,11 @@ function toolInput(b){const i=b.input||{};
   if(b.name==='TodoWrite'&&Array.isArray(i.todos))return todoHtml(i.todos);
   return esc(JSON.stringify(i,null,2));
 }
+// Which colours a tool call's input gets: the edited file's language, shell for commands, JSON for everything else
+function toolLang(b){const i=b.input||{};
+  if(EDIT_TOOLS.has(b.name))return langOf(i.file_path||i.notebook_path);
+  return b.name==='Bash'?'sh':b.name==='TodoWrite'?'':'json';
+}
 function addTool(b){
   const i=b.input||{};
   // Questions Claude asked you and plans it proposed are decisions, so they stay visible as cards
@@ -129,7 +134,8 @@ function addTool(b){
   }
   const g=group(),s=el('details','step');
   s.innerHTML=`<summary><span class="mark wait" title="No result yet" aria-hidden="true">·</span><b>${esc(shortTool(b.name))}</b><span class="hint">${esc(toolHint(i))}</span></summary>`
-    +`<div class="sbody"><pre>${toolInput(b)}</pre></div>`;
+    +`<div class="sbody"><pre${hlAttr(toolLang(b))}>${toolInput(b)}</pre></div>`;
+  if(b.name==='Read')s.readLang=langOf(i.file_path); // its result is the file, with line numbers in front
   g.querySelector('.steps').appendChild(s);g.n++;const short=shortTool(b.name).split(' › ')[0];g.counts[short]=(g.counts[short]||0)+1;updGroup(g);
   if(b.id)R.hist.steps.set(b.id,{s,g});
 }
@@ -137,7 +143,7 @@ function addTool(b){
 // the same one the terminal shows under the command. Not for files it can't diff, such as images.
 const bashFiles=r=>Array.isArray(r?.bashEditDiff?.files)?r.bashEditDiff.files.filter(f=>typeof f?.filePath==='string'):[];
 function hunkCount(f){let add=0,del=0;for(const h of f.hunks||[])for(const l of h?.lines||[]){if(l?.[0]==='+')add++;else if(l?.[0]==='-')del++}return{add,del}}
-const hunksHtml=f=>(f.hunks||[]).map(h=>diffHtml((h?.lines||[]).filter(l=>typeof l==='string'&&l[0]!=='\\').map(l=>[l[0]==='+'||l[0]==='-'?l[0]:' ',l.slice(1)]))).join('');
+const hunksHtml=f=>(f.hunks||[]).map(h=>diffHtml((h?.lines||[]).filter(l=>typeof l==='string'&&l[0]!=='\\').map(l=>[l[0]==='+'||l[0]==='-'?l[0]:' ',l.slice(1)]),langOf(f.filePath||f.path))).join('');
 function bashFilesHtml(files){
   return files.map(f=>{const{add,del}=hunkCount(f);
     return `<div class="out"><div class="olab">${f.created?'Created':f.deleted?'Deleted':'Changed'} <b>${esc(relPath(f.filePath))}</b>${f.deleted?'':` · <span class="plus">+${add}</span> <span class="minus">−${del}</span>`}</div>${hunksHtml(f)}</div>`}).join('')}
@@ -162,7 +168,8 @@ function addResult(b,r){ // r: the line's toolUseResult, Claude Code's own recor
   if(!hit){addTool({name:'Result',input:{}});hit={s:R.hist.group.querySelector('.steps').lastElementChild,g:R.hist.group}}
   const{s,g}=hit,n=t?t.split('\n').length:0,mk=s.querySelector('.mark');
   mk.className='mark '+(b.is_error?'bad':'ok');mk.textContent=b.is_error?'✕':'✓';mk.title=b.is_error?'Failed':'Done';
-  s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out${b.is_error?' bad':''}"><div class="olab">${b.is_error?'Error':'Output'} · ${plural(n,'line')}</div>${t?`<pre>${esc(t)}</pre>`:''}</div>`);
+  const hl=s.readLang&&!b.is_error?`${hlAttr(s.readLang)} data-hl-ln`:'';
+  s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out${b.is_error?' bad':''}"><div class="olab">${b.is_error?'Error':'Output'} · ${plural(n,'line')}</div>${t?`<pre${hl}>${esc(t)}</pre>`:''}</div>`);
   if(b.is_error){g.err++;updGroup(g);s.querySelector('summary').insertAdjacentHTML('beforeend','<span class="sr">failed</span>')}
   // What a command changed, as Claude Code recorded it: diffs, then files it saved no diff for (images, big files)
   const files=bashFiles(r),d=r?.bashEditDiff,named=new Set(files.map(f=>f.filePath));
@@ -172,7 +179,7 @@ function addResult(b,r){ // r: the line's toolUseResult, Claude Code's own recor
     s.querySelector('summary').insertAdjacentHTML('beforeend',`<span class="chg">changed ${plural(files.length+other.length,'file')}</span>`)}
   // You edited Claude's change in the permission dialog before accepting it: show what was really saved
   if(r?.userModified===true&&Array.isArray(r.structuredPatch)&&r.structuredPatch.length)
-    s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out"><div class="olab">You edited this change before accepting it. Saved:</div>${hunksHtml({hunks:r.structuredPatch})}</div>`);
+    s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out"><div class="olab">You edited this change before accepting it. Saved:</div>${hunksHtml({hunks:r.structuredPatch,filePath:r.filePath})}</div>`);
   // Screenshots and other images a tool returned: inside the tool call, and also visible right under the folded group
   const srcs=Array.isArray(b.content)?b.content.map(imgSrc).filter(Boolean):[];
   if(srcs.length){const cap=`${s.querySelector('summary b').textContent} ${s.querySelector('.hint').textContent}`.trim();

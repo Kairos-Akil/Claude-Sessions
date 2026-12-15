@@ -192,3 +192,13 @@ body.mode-answers .work-shots{display:none}
 .rshots .shot img{height:4.2rem;width:100%;max-width:none}
 .bigimg{display:block;max-width:100%;height:auto;margin:0 auto;border-radius:var(--r-sm);border:1px solid var(--rule);background:var(--sunk)}
 
+/* Code colours (public/js/highlight.js). Code text itself is a step softer than body text, easier on the eyes in dark mode */
+pre,.codeblock code{color:var(--ink-2)}
+.h-kw,.h-tag{color:var(--clay-ink)}
+.h-str{color:var(--ok)}
+.h-num,.h-lit{color:var(--mem)}
+.h-fn{color:var(--sky-ink)}
+.h-type,.h-var{color:var(--ctx)}
+.h-attr{color:var(--h-attr)}
+.h-com{color:var(--h-com);font-style:italic}
+.h-ln{color:var(--h-ln);user-select:none}

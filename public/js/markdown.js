@@ -16,7 +16,7 @@ function mdInline(s){
     .replace(/~~(?=\S)([^\n]*?\S)~~/g,'<del>$1</del>')
     .replace(/\u0000(\d+)\u0000/g,(_,i)=>keep[i]);
 }
-const codeBlock=(code,lang)=>`<div class="codeblock"><div class="ch"><span>${esc(lang||'code')}</span>${copyBtn(code)}</div><pre><code>${esc(code)}</code></pre></div>`;
+const codeBlock=(code,lang)=>`<div class="codeblock"><div class="ch"><span>${esc(lang||'code')}</span>${copyBtn(code)}</div><pre><code${hlAttr(lang)}>${esc(code)}</code></pre></div>`;
 const LI=/^(\s*)([-*+]|\d{1,9}[.)])\s+(.*)$/,HR=/^\s{0,3}([-*_])(\s*\1){2,}\s*$/,FENCE=/^\s*(`{3,}|~{3,})\s*([\w+#.-]*)/;
 const TSEP=/^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 let mdDepth=0; // quotes and lists render recursively; deep nesting is shown as plain text instead of recursing further

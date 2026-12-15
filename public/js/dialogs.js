@@ -12,10 +12,10 @@ function showChanges(p){
     const c=x.byCmd&&CH.cmds.find(k=>k.id===x.id);
     const notes=[x.agent&&`By a subagent: ${x.agent.desc}`,c&&(c.desc||c.cmd.split('\n')[0].slice(0,160)),
       x.userModified&&'You edited Claude\'s change before accepting it. This is what was saved.'].filter(Boolean).map(t=>`<p class="note">${esc(t)}</p>`).join('');
-    const i=x.input||{};
+    const i=x.input||{},code=`<pre class="code"${hlAttr(langOf(p))}>`;
     const body=x.hunks?.length?hunksHtml(x):x.noDiff?(x.gone?'':'<p class="note">Claude Code saved no diff for this change: it isn\'t a text file, or it\'s too big.</p>')
-      :x.tool==='Write'?`<pre class="code">${diff('',i.content)}</pre>`:x.tool==='MultiEdit'?`<pre class="code">${(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>')}</pre>`
-      :x.tool==='Edit'?`<pre class="code">${diff(i.old_string,i.new_string)}</pre>`:`<pre class="code">${esc(JSON.stringify(i,null,2))}</pre>`;
+      :x.tool==='Write'?`${code}${diff('',i.content)}</pre>`:x.tool==='MultiEdit'?`${code}${(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>')}</pre>`
+      :x.tool==='Edit'?`${code}${diff(i.old_string,i.new_string)}</pre>`:`<pre class="code" data-hl="json">${esc(JSON.stringify(i,null,2))}</pre>`;
     return `<div class="change"><h3>${title}<span>${x.end||x.start?esc(when(x.end||x.start)):''}</span>${go}</h3>${notes}${body}</div>`});
   chg={path:p,edits:items.join('')||'<p class="note">No changes found.</p>',ba:null};
   openModal(pathParts(relPath(p)).pop()||p,`${esc(tilde(p))} · ${plural(items.length,'change')} ${copyBtn(p,'Copy path')}`,
@@ -34,7 +34,7 @@ async function chgView(v){
     box.innerHTML=r.created?'<p class="note">Claude created this file in this session, so there was no original.</p>'
       :!r.before?'<p class="note">The saved original of this file is gone (Claude Code may have cleaned it up).</p>'
       :cant(r.before)?`<p class="note">Can't show the original: ${cant(r.before)}.</p>`
-      :`<p class="note">The file as it was before Claude's first change in this session.</p><pre class="code">${esc(r.before.text)}</pre>`;return}
+      :`<p class="note">The file as it was before Claude's first change in this session.</p><pre class="code"${hlAttr(langOf(chg.path))}>${esc(r.before.text)}</pre>`;return}
   // Before → now
   const why=cant(r.before)||cant(r.now);if(why){box.innerHTML=`<p class="note">Can't compare: ${why}.</p>`;return}
   if(!r.created&&!r.before){box.innerHTML='<p class="note">The saved original of this file is gone (Claude Code may have cleaned it up).</p>';return}
@@ -43,7 +43,7 @@ async function chgView(v){
   const add=ops.filter(o=>o[0]==='+').length,del=ops.filter(o=>o[0]==='-').length;
   const what=r.created?(r.now?'Claude created this file in this session, so every line is new. Shown as it is on disk now.':'Claude created this file in this session, and it doesn\'t exist anymore.')
     :r.now?'Before Claude\'s first change in this session → as it is on disk now (this includes any later changes, also your own).':'Before Claude\'s first change in this session → the file doesn\'t exist anymore.';
-  box.innerHTML=`<p class="note">${what} <span class="plus">+${add}</span> <span class="minus">−${del}</span> lines.</p>${diffHtml(ops)}`;
+  box.innerHTML=`<p class="note">${what} <span class="plus">+${add}</span> <span class="minus">−${del}</span> lines.</p>${diffHtml(ops,langOf(chg.path))}`;
 }
 // Line-by-line diff (longest common subsequence after trimming the identical start and end). null if too big.
 function lineDiff(a,b){
@@ -60,7 +60,7 @@ function lineDiff(a,b){
   return out;
 }
 // Changed lines with 3 lines of context; longer unchanged stretches fold into "N unchanged lines" you can open
-function diffHtml(ops){
+function diffHtml(ops,lang=''){
   const line=([t,s])=>t==='+'?`<span class="add">${esc(s)}</span>`:t==='-'?`<span class="del">${esc(s)}</span>`:`<span class="same">${esc(s)}</span>`;
   let html='',k=0;
   while(k<ops.length){
@@ -71,7 +71,7 @@ function diffHtml(ops){
     else html+=run.map(line).join('');
     k=e;
   }
-  return `<pre class="code">${html}</pre>`;
+  return `<pre class="code"${hlAttr(lang)}>${html}</pre>`;
 }
 // A subagent's own transcript, drawn with the same view mode as the main conversation
 async function showSubagent(agent){
