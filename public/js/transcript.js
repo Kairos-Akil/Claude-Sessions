@@ -133,8 +133,16 @@ function addTool(b){
   g.querySelector('.steps').appendChild(s);g.n++;const short=shortTool(b.name).split(' › ')[0];g.counts[short]=(g.counts[short]||0)+1;updGroup(g);
   if(b.id)R.hist.steps.set(b.id,{s,g});
 }
+// Files a Bash command changed. Claude Code (2.1.302 and newer) saves them with the command's result as a diff per file,
+// the same one the terminal shows under the command. Not for files it can't diff, such as images.
+const bashFiles=r=>Array.isArray(r?.bashEditDiff?.files)?r.bashEditDiff.files.filter(f=>typeof f?.filePath==='string'):[];
+function hunkCount(f){let add=0,del=0;for(const h of f.hunks||[])for(const l of h?.lines||[]){if(l?.[0]==='+')add++;else if(l?.[0]==='-')del++}return{add,del}}
+const hunksHtml=f=>(f.hunks||[]).map(h=>diffHtml((h?.lines||[]).filter(l=>typeof l==='string'&&l[0]!=='\\').map(l=>[l[0]==='+'||l[0]==='-'?l[0]:' ',l.slice(1)]))).join('');
+function bashFilesHtml(files){
+  return files.map(f=>{const{add,del}=hunkCount(f);
+    return `<div class="out"><div class="olab">${f.created?'Created':f.deleted?'Deleted':'Changed'} <b>${esc(relPath(f.filePath))}</b>${f.deleted?'':` · <span class="plus">+${add}</span> <span class="minus">−${del}</span>`}</div>${hunksHtml(f)}</div>`}).join('')}
 function resultText(c){return c==null?'':typeof c==='string'?c:Array.isArray(c)?c.map(x=>x?.type==='image'?'[image]':x?.text??JSON.stringify(x)).join('\n'):JSON.stringify(c)}
-function addResult(b){
+function addResult(b,r){ // r: the line's toolUseResult, Claude Code's own record of the result
   let hit=R.hist.steps.get(b.tool_use_id);const t=resultText(b.content);
   // Answers come back as "question"="answer" pairs; show them as a readable list
   if(hit?.card){const pairs=[...t.matchAll(/"([^"]+)"="([^"]*)"/g)],a=hit.card.querySelector('.ans');
@@ -156,6 +164,15 @@ function addResult(b){
   mk.className='mark '+(b.is_error?'bad':'ok');mk.textContent=b.is_error?'✕':'✓';mk.title=b.is_error?'Failed':'Done';
   s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out${b.is_error?' bad':''}"><div class="olab">${b.is_error?'Error':'Output'} · ${plural(n,'line')}</div>${t?`<pre>${esc(t)}</pre>`:''}</div>`);
   if(b.is_error){g.err++;updGroup(g);s.querySelector('summary').insertAdjacentHTML('beforeend','<span class="sr">failed</span>')}
+  // What a command changed, as Claude Code recorded it: diffs, then files it saved no diff for (images, big files)
+  const files=bashFiles(r),d=r?.bashEditDiff,named=new Set(files.map(f=>f.filePath));
+  const other=d?[...new Set([...strings(d.changedFiles),...strings(d.createdFiles),...strings(d.deletedFiles)])].filter(p=>!named.has(p)):[];
+  if(files.length||other.length){
+    s.querySelector('.sbody').insertAdjacentHTML('beforeend',bashFilesHtml(files)+(other.length?`<div class="out"><div class="olab">Also changed, no diff saved (not text, or too big)</div><pre>${other.map(p=>esc(relPath(p))).join('\n')}</pre></div>`:''));
+    s.querySelector('summary').insertAdjacentHTML('beforeend',`<span class="chg">changed ${plural(files.length+other.length,'file')}</span>`)}
+  // You edited Claude's change in the permission dialog before accepting it: show what was really saved
+  if(r?.userModified===true&&Array.isArray(r.structuredPatch)&&r.structuredPatch.length)
+    s.querySelector('.sbody').insertAdjacentHTML('beforeend',`<div class="out"><div class="olab">You edited this change before accepting it. Saved:</div>${hunksHtml({hunks:r.structuredPatch})}</div>`);
   // Screenshots and other images a tool returned: inside the tool call, and also visible right under the folded group
   const srcs=Array.isArray(b.content)?b.content.map(imgSrc).filter(Boolean):[];
   if(srcs.length){const cap=`${s.querySelector('summary b').textContent} ${s.querySelector('.hint').textContent}`.trim();
@@ -198,7 +215,7 @@ function render(m,ts){
   const c=m.message?.content;if(c==null)return;
   const blocks=typeof c==='string'?[{type:'text',text:c}]:Array.isArray(c)?c.filter(Boolean):[];
   if(m.type==='user'){
-    for(const b of blocks)if(b.type==='tool_result')addResult(b);
+    for(const b of blocks)if(b.type==='tool_result')addResult(b,m.toolUseResult);
     const t=blocks.filter(b=>b.type==='text').map(b=>String(b.text??'')).join('\n\n'),imgs=blocks.map(imgSrc).filter(Boolean);
     if(!t.trim()&&!imgs.length)return;
     if(!m.isMeta&&!m.isCompactSummary&&!INJECTED.test(t))addPrompt(t,ts,imgs);
@@ -212,13 +229,29 @@ function render(m,ts){
     else if(b.type==='tool_use')addTool(b);
   }
 }
-function endTurn(){const h=R.hist;if(h.lastReply){h.lastReply.classList.add('final');h.lastReply=null}if(h.turnStart&&h.lastTs>h.turnStart){h.group=null;put(el('div','turn',`Worked for <b>${dur(h.lastTs-h.turnStart)}</b>`))}h.turnStart=0}
+// Claude Code's words for a turn, taken from Claude Code 2.1.322 itself.
+// While Claude works, the terminal shows a random one of SPIN_WORDS ("Clauding…"); it isn't saved anywhere, so the page
+// picks its own, fixed per turn. When the turn ends, Claude Code writes a turn_duration line and names it with one of
+// DONE_WORDS, picked by hashing that line's id: the page does the same, so it shows exactly what the terminal showed.
+// The two words aren't related, in Claude Code either.
+const SPIN_WORDS=["Accomplishing","Actioning","Actualizing","Architecting","Baking","Beaming","Beboppin'","Befuddling","Billowing","Blanching","Bloviating","Boogieing","Boondoggling","Booping","Bootstrapping","Brewing","Bunning","Burrowing","Calculating","Caramelizing","Cascading","Catapulting","Cerebrating","Channeling","Choreographing","Churning","Clauding","Coalescing","Cogitating","Combobulating","Composing","Computing","Concocting","Considering","Contemplating","Cooking","Crafting","Creating","Crunching","Crystallizing","Cultivating","Deciphering","Deliberating","Determining","Dilly-dallying","Discombobulating","Doing","Doodling","Drizzling","Ebbing","Effecting","Elucidating","Embellishing","Enchanting","Envisioning","Fermenting","Fiddle-faddling","Finagling","Flambéing","Flibbertigibbeting","Flowing","Flummoxing","Fluttering","Forging","Forming","Frolicking","Frosting","Gallivanting","Galloping","Garnishing","Generating","Gesticulating","Germinating","Gitifying","Grooving","Gusting","Harmonizing","Hashing","Hatching","Herding","Honking","Hullaballooing","Hyperspacing","Ideating","Imagining","Improvising","Incubating","Inferring","Infusing","Ionizing","Jitterbugging","Julienning","Kerfuffling","Kneading","Leavening","Levitating","Lollygagging","Manifesting","Marinating","Meandering","Metamorphosing","Misting","Moonwalking","Moseying","Mulling","Mustering","Nebulizing","Nesting","Newspapering","Noodling","Nucleating","Onioning","Orbiting","Orchestrating","Osmosing","Perambulating","Percolating","Perusing","Philosophizing","Photosynthesizing","Polishing","Pollinating","Pondering","Pontificating","Pouncing","Precipitating","Prestidigitating","Processing","Proofing","Propagating","Puttering","Puzzling","Quantumizing","Razzle-dazzling","Razzmatazzing","Recombobulating","Reticulating","Roosting","Ruminating","Sautéing","Scampering","Schlepping","Scurrying","Seasoning","Shenaniganing","Shimmying","Simmering","Skedaddling","Sketching","Slithering","Smooshing","Sock-hopping","Spelunking","Spinning","Sprouting","Stewing","Sublimating","Swirling","Swooping","Symbioting","Synthesizing","Tempering","Thinking","Thundering","Tinkering","Tomfoolering","Topsy-turvying","Transfiguring","Transmogrifying","Transmuting","Twisting","Undulating","Unfurling","Unraveling","Vibing","Waddling","Wandering","Warping","Whatchamacalliting","Whirlpooling","Whirring","Whisking","Wibbling","Working","Wrangling","Zesting","Zigzagging"];
+const DONE_WORDS=['Baked','Brewed','Churned','Cogitated','Cooked','Crunched','Sautéed','Worked'];
+const strHash=s=>{let e=0;for(let i=0;i<s.length;i++)e=(e<<5)-e+s.charCodeAt(i)|0;return e>>>0}; // Claude Code's own
+const spinWord=id=>SPIN_WORDS[strHash(String(id))%SPIN_WORDS.length];
+// fin: the turn_duration line. Without one (an interrupted turn, an older Claude Code), Claude Code's default word
+// and the time from Claude's first to last message.
+function endTurn(fin){const h=R.hist;if(h.lastReply){h.lastReply.classList.add('final');h.lastReply=null}
+  const ms=fin?.durationMs>0?fin.durationMs:h.lastTs-h.turnStart;
+  if(h.turnStart&&ms>0){h.group=null;put(el('div','turn',`${fin?.uuid?DONE_WORDS[strHash(fin.uuid)%DONE_WORDS.length]:'Worked'} for <b>${dur(ms)}</b>`))}
+  h.turnStart=0}
 function drawLines(lines){
   const h=R.hist;
   for(let i=h.n;i<lines.length;i++){
     const m=lines[i],ts=Date.parse(m.timestamp)||0;
+    if(m.type==='permission-mode')continue; // not shown; read by changes.js
+    if(m.type==='system'){if(m.subtype==='turn_duration')endTurn(m);continue} // the turn is over
     if(m.isCompactSummary)h.compacted=true;
-    if(promptOf(m)){endTurn();h.turnStart=ts;h.turns.push({start:ts,end:ts,compacted:h.compacted});h.compacted=false}
+    if(promptOf(m)){endTurn();h.turnStart=ts;h.turnId=m.uuid||String(ts);h.turns.push({start:ts,end:ts,compacted:h.compacted});h.compacted=false}
     if(ts&&m.type==='assistant'){h.lastTs=ts;const t=h.turns.at(-1);if(t)t.end=ts} // a turn ends with Claude's last message, not with the next prompt's context
     h.ts=ts;
     try{render(m,ts)}catch(err){put(el('div','note err',`Couldn't show entry ${i+1}: ${esc(err.message)}`))}

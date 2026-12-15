@@ -1,7 +1,7 @@
 /* ---------- Basics ---------- */
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
-const UI_VERSION='10';
+const UI_VERSION='11';
 // Every API call carries the key (see KEY below); without it the server refuses, and the page explains how to open it
 async function getJSON(url,ms=0){const r=await fetch(url,{headers:{'X-Key':KEY},signal:ms?AbortSignal.timeout(ms):undefined}); // ms: give up after that long
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();

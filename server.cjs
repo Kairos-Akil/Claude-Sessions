@@ -3,9 +3,9 @@
 // This file starts the server, checks every request and routes it; the work happens in server/*.cjs.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
 const { HOME, CLAUDE, expand, tilde } = require('./server/paths.cjs');
-const { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, usageTotals } = require('./server/sessions.cjs');
+const { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, subagentChanges, usageTotals } = require('./server/sessions.cjs');
 const { readable, configGroups, claudeDir, beforeAfter } = require('./server/setup.cjs');
-const { changedFiles } = require('./server/touched.cjs');
+const { changedFiles, recording } = require('./server/touched.cjs');
 
 const PORT = Number(process.env.CLAUDE_SESSIONS_PORT) || 4567; // change it with CLAUDE_SESSIONS_PORT=… (startServer.sh reads it too)
 const PUBLIC = path.join(__dirname, 'public');
@@ -28,7 +28,7 @@ const ORIGINS = new Set([...HOSTS].map(h => `http://${h}`));
 
 // The page checks this on every answer and warns you when the server running is older than the page (restart needed).
 // Raise it whenever the API changes, together with UI_VERSION in public/js/core.js.
-const UI_VERSION = '10';
+const UI_VERSION = '11';
 
 // The browser may only run this page's own script files, load its own styles and fonts, and talk to this server.
 // Transcripts contain text from websites and tools; this is a second line of defence behind the page's HTML escaping.
@@ -104,9 +104,11 @@ async function handle(req, res) {
     }
     case '/api/touched': { // files in the session's folder that changed while it ran (see server/touched.cjs)
       const s = session(), from = Date.parse(s.started) || 0;
-      if (!s.cwd || !from || !fs.existsSync(s.cwd)) return send(res, 200, { files: [], partial: false });
-      return send(res, 200, changedFiles(s.cwd, from - 2000, s.mtime + 5000));
+      const rec = recording(s.cwd);
+      if (!s.cwd || !from || !fs.existsSync(s.cwd)) return send(res, 200, { files: [], partial: false, ...rec });
+      return send(res, 200, { ...changedFiles(s.cwd, from - 2000, s.mtime + 5000), ...rec });
     }
+    case '/api/agent-changes': return send(res, 200, { agents: await subagentChanges(session()) }); // files subagents changed
     case '/api/claude-dir': return send(res, 200, claudeDir());
     case '/api/config': return send(res, 200, configGroups(u.searchParams.get('cwd') ? expand(u.searchParams.get('cwd')) : ''));
     case '/api/file': { // read one settings, CLAUDE.md, memory, skill, command or plan file

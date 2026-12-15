@@ -31,4 +31,21 @@ function changedFiles(root, from, to) {
   return { files: files.slice(0, MAX_FILES), partial: partial || files.length > MAX_FILES };
 }
 
-module.exports = { changedFiles };
+// What decides whether Claude Code records the files a Bash command changed (its "bashEditDiff"): it only can inside a
+// git project, and outside auto and bypass mode only when bashEditDiffEnabled is true in your own settings.json.
+// setting: true, false, or null when it isn't set (then the permission mode decides).
+const { CLAUDE } = require('./paths.cjs');
+function inGit(dir) {
+  for (let d = path.resolve(dir), i = 0; i < 64; i++) {
+    if (fs.existsSync(path.join(d, '.git'))) return true;
+    const up = path.dirname(d); if (up === d) return false; d = up;
+  }
+  return false;
+}
+function recording(cwd) {
+  let setting = null;
+  try { const v = JSON.parse(fs.readFileSync(path.join(CLAUDE, 'settings.json'), 'utf8')).bashEditDiffEnabled; if (typeof v === 'boolean') setting = v; } catch {}
+  return { git: !!cwd && inGit(cwd), setting };
+}
+
+module.exports = { changedFiles, recording };

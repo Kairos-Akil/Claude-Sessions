@@ -91,9 +91,45 @@ const S_DOCS={
   disableRemoteControl:['Turns Remote Control off.'],
   ultracode:['Starts sessions with ultracode on.'],
   agent:['Runs the main conversation as one of your subagents.'],
+  // Added from Claude Code 2.1.322's own setting descriptions (December 2026)
+  bashEditDiffEnabled:['Records the files Bash commands change (with a diff) in every permission mode; otherwise only in auto and bypass mode. Only in git projects, and it takes a snapshot of the project for each command.','true, false'],
+  respondToBashCommands:['Set to false so Claude doesn\'t answer after your ! commands; their output just goes into the conversation.'],
+  autoDreamEnabled:['Turns background memory consolidation ("auto-dream") on or off.'],
+  idleCompaction:['Set to false to stop compacting a long conversation while the session is idle.'],
+  precomputeCompactionEnabled:['Prepares the compaction summary in the background before it is needed (with auto-compact on).'],
+  switchModelsOnFlag:['When safeguards flag a message, switches to another model instead of pausing the session.'],
+  fastModePerSessionOptIn:['Fast mode doesn\'t carry over: every session starts with it off.'],
+  syncClaudeAiSkills:['Set to false to stop syncing the skills you turned on at claude.ai.'],
+  syncClaudeAiPlugins:['Set to false to stop syncing the plugins you turned on at claude.ai.'],
+  skillListingMaxDescChars:['How long each skill\'s description may be in the list Claude sees (default 1536 characters).'],
+  skillListingBudgetFraction:['How much of the context the list of skills may take (default 0.01, 1%).'],
+  spellcheck:['Spell checking in the prompt input.','{"enabled": true}'],
+  emojiCompletionEnabled:['Set to false to turn off :emoji: suggestions while you type.'],
+  terminalTitleFromRename:['Set to false so /rename doesn\'t change the terminal tab title.'],
+  todoFeatureEnabled:['Turns the task list panel on or off.'],
+  teammateMode:['How teammates run.','"auto", "in-process", "tmux", "iterm2"'],
+  subagentStatusLine:['Your own command that draws a status line for each subagent in the agent panel.'],
+  crossSessionInbound:['What happens to messages from your other sessions.','"accept", "hold" (you review them first), "refuse"'],
+  isolatePeerMachines:['Asks you before a message can reach one of your sessions on another computer.'],
+  autoUploadSessions:['Mirrors your local sessions to claude.ai, view-only.'],
+  breakReminder:['A friendly nudge to take a break after long continuous use.','{"enabled": true}'],
+  quietHours:['A one-time nudge when you use Claude Code during your quiet hours.'],
+  enableArtifact:['Turns the Artifact tool on or off.'],
+  enableWorkflows:['Turns the Workflows feature on or off for you.'],
+  disableWorkflows:['Turns the Workflows feature off.'],
+  disableAgentView:['Turns off agent view (claude agents, --bg, /background).'],
+  autoScrollEnabled:['Keeps the conversation scrolled to the bottom (fullscreen mode only).'],
+  wheelScrollAccelerationEnabled:['Scrolls faster when you turn the mouse wheel quickly (fullscreen mode only).'],
+  terminalProgressBarEnabled:['Shows progress in the terminal tab during long operations.'],
+  daemonColdStart:['What happens when no background service is running.','"transient", "ask"'],
+  fileSuggestion:['Your own command that suggests files for @ mentions.'],
+  footerLinksRegexes:['Extra clickable badges under a turn when a pattern matches its output.'],
+  desktopSessionCleanupPeriodDays:['How many days transcripts from Claude Desktop and Cowork are kept (0: no limit).'],
 };
+// Settings only an administrator can set (managed settings), internal and deprecated ones are left out on purpose.
+const S_DOCS_AS_OF='Claude Code 2.1.322';
 // Common settings worth knowing about, shown under "Settings you could add" when they're not set yet
-const SUGGEST=['model','effortLevel','permissions.defaultMode','permissions.allow','alwaysThinkingEnabled','outputStyle','language','cleanupPeriodDays','autoCompactEnabled','autoMemoryEnabled','showTurnDuration','viewMode','statusLine','theme','attribution','respectGitignore','fileCheckpointingEnabled','prefersReducedMotion','timeFormat'];
+const SUGGEST=['model','effortLevel','permissions.defaultMode','permissions.allow','alwaysThinkingEnabled','outputStyle','language','cleanupPeriodDays','autoCompactEnabled','autoMemoryEnabled','showTurnDuration','viewMode','statusLine','theme','attribution','respectGitignore','fileCheckpointingEnabled','bashEditDiffEnabled','prefersReducedMotion','timeFormat'];
 // What lives in ~/.claude
 const DIR_DOCS={projects:'Every session transcript (one folder per project folder), plus each project\'s memory. This page reads from here.',
   'settings.json':'Your settings for every project.','settings.local.json':'Your personal settings override.','CLAUDE.md':'Instructions Claude reads at the start of every session.',
@@ -228,13 +264,17 @@ function settingsHtml(obj,p){
   const body=rows.map(([k,v])=>{const d=S_DOCS[k];
     return `<tr><td><code>${esc(k)}</code></td><td class="desc">${d?esc(d[0]):'<span class="muted">Not in the documented settings (it may be new, internal or misspelled).</span>'}${d?.[1]?`<span class="vals">Options: ${esc(d[1])}</span>`:''}</td><td>${fmtVal(k,v)}</td></tr>`}).join('');
   const have=new Set(rows.map(r=>r[0]));
-  const sug=SUGGEST.filter(k=>!have.has(k));
+  // The common ones first, then every other documented setting that isn't set (sub-keys like permissions.ask stay
+  // under their parent)
+  const sug=SUGGEST.filter(k=>!have.has(k)),more=Object.keys(S_DOCS).filter(k=>!have.has(k)&&!SUGGEST.includes(k)&&!k.includes('.')&&!/^Old form/.test(S_DOCS[k][0])).sort();
+  const sRows=list=>list.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('');
   return (scope?`<p class="scope">${esc(scope)}</p>`:'')
     +(rows.length?`<table class="stable"><thead><tr><th>Setting</th><th>What it does</th><th>Value</th></tr></thead><tbody>${body}</tbody></table>`:'<p class="note">No settings in this file yet.</p>')
     // Folded by default: useful when you look for something, noise when you don't
-    +(sug.length?`<details class="fold-card vsec"><summary><span class="chev"></span>Settings you could add <span class="count">${sug.length}</span></summary>
-      <p>Not set in this file. Add them with your editor, or ask Claude to change its own settings.</p>
-      <table class="stable"><tbody>${sug.map(k=>`<tr><td><code>${esc(k)}</code></td><td class="desc">${esc(S_DOCS[k]?.[0]||'')}${S_DOCS[k]?.[1]?`<span class="vals">Options: ${esc(S_DOCS[k][1])}</span>`:''}</td></tr>`).join('')}</tbody></table></details>`:'');
+    +(sug.length||more.length?`<details class="fold-card vsec"><summary><span class="chev"></span>Settings you could add <span class="count">${sug.length+more.length}</span></summary>
+      <p>Not set in this file. Add them with your editor, or ask Claude to change its own settings. The list is as of ${esc(S_DOCS_AS_OF)}; newer versions may have more. Settings only an administrator can set are left out.</p>
+      <table class="stable"><tbody>${sRows(sug)}</tbody></table>
+      ${more.length?`<h4 class="more-h">More settings</h4><table class="stable"><tbody>${sRows(more)}</tbody></table>`:''}</details>`:'');
 }
 function fmtVal(k,v){
   if(typeof v==='boolean')return `<span class="chip ${v?'on':'off'}">${v?'On':'Off'}</span>`;

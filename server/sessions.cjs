@@ -177,13 +177,15 @@ function find(id) {
   return null;
 }
 
-// Only the line types the page shows; skips large internal lines such as api-request-blob
-const SHOWN = new Set(['user', 'assistant', 'attachment']);
+// Only the line types the page shows; skips large internal lines such as api-request-blob.
+// permission-mode: which mode each turn ran in (Files changed says why commands' changes weren't recorded).
+// turn_duration: the line Claude Code writes when a turn ends, with its length ("Churned for 12s")
+const SHOWN = new Set(['user', 'assistant', 'attachment', 'permission-mode']);
 function parseShown(text) {
   const lines = [];
   for (const l of text.split('\n')) {
     if (!l) continue;
-    try { const j = JSON.parse(l); if (j && SHOWN.has(j.type)) lines.push(j); } catch {}
+    try { const j = JSON.parse(l); if (j && (SHOWN.has(j.type) || (j.type === 'system' && j.subtype === 'turn_duration'))) lines.push(j); } catch {}
   }
   return lines;
 }
@@ -222,6 +224,32 @@ function subagentFile(s, agent) {
   if (!AGENT_RE.test(agent || '')) return null;
   return path.join(PROJ, s.project, s.id, 'subagents', `agent-${agent}.jsonl`);
 }
+// The files subagents changed, for the session's Files changed list: from each subagent's transcript only its edits
+// and commands, and from their results only what says what changed (not the output text)
+const CHANGE_TOOLS = new Set(['Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'Bash']);
+async function subagentChanges(s) {
+  const out = [];
+  for (const a of subagents(s)) {
+    let lines; try { lines = await readLines(subagentFile(s, a.agentId)); } catch { continue; }
+    const ids = new Set(), keep = [];
+    for (const m of lines) {
+      const c = m.message?.content; if (!Array.isArray(c)) continue;
+      if (m.type === 'assistant') {
+        const tools = c.filter(b => b?.type === 'tool_use' && CHANGE_TOOLS.has(b.name));
+        for (const b of tools) ids.add(b.id);
+        if (tools.length) keep.push({ type: 'assistant', timestamp: m.timestamp, message: { content: tools } });
+      } else if (m.type === 'user') {
+        const res = c.filter(b => b?.type === 'tool_result' && ids.has(b.tool_use_id)).map(b => ({ type: 'tool_result', tool_use_id: b.tool_use_id, is_error: b.is_error }));
+        if (!res.length) continue;
+        const r = m.toolUseResult && typeof m.toolUseResult === 'object' ? m.toolUseResult : {};
+        keep.push({ type: 'user', timestamp: m.timestamp, message: { content: res },
+          toolUseResult: { bashEditDiff: r.bashEditDiff, structuredPatch: r.structuredPatch, userModified: r.userModified, type: r.type, filePath: r.filePath } });
+      }
+    }
+    if (ids.size) out.push({ agentId: a.agentId, description: a.description || '', lines: keep });
+  }
+  return out;
+}
 
 // Everything the Usage page shows, added up over all sessions
 function usageTotals() {
@@ -242,4 +270,4 @@ function usageTotals() {
   return { days, projects: Object.values(projects) };
 }
 
-module.exports = { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, usageTotals, projectDirs, decodeProject };
+module.exports = { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, subagentChanges, usageTotals, projectDirs, decodeProject };

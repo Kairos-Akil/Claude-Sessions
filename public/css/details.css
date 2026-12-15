@@ -14,7 +14,19 @@ body:not(.reading) #rail,body.rail-hidden #rail{display:none}
 .rrow .p small{color:var(--muted);font-size:var(--fs-2xs);margin-left:.3rem}
 .rrow .n{font-size:var(--fs-2xs);color:var(--muted);white-space:nowrap}
 .rrow .plus{color:var(--ok)}.rrow .minus{color:var(--err)}
-.rrow .bycmd{font-style:italic}
+/* Files changed: how it changed (a command, a subagent), whether commands were recorded, and the guessed files */
+.rrow .tag{margin-right:.3rem;color:var(--muted)}
+.rrow .tag svg{width:.85rem;height:.85rem;vertical-align:-.15rem}
+.rec{font-size:var(--fs-xs);line-height:1.5;margin:0 .45rem .5rem;color:var(--muted)}
+.rec.off{color:var(--ink-2);background:var(--sunk);border:1px solid var(--rule);border-radius:var(--r-sm);padding:.5rem .6rem}
+.rec p{margin:.4rem 0 0}.rec .btn{margin-left:.2rem}
+.rec code{font:var(--fs-2xs) var(--mono);overflow-wrap:anywhere}
+.maybe{margin:.7rem .45rem 0;padding-top:.45rem;border-top:1px dashed var(--rule-2)}
+.maybe>summary{display:flex;align-items:center;gap:.4rem;cursor:pointer;list-style:none;font-size:var(--fs-sm);color:var(--ink-2)}
+.maybe>summary::-webkit-details-marker{display:none}
+.maybe>summary small{font-size:var(--fs-2xs);color:var(--muted)}
+.maybe>summary .count{margin-left:auto;font-size:var(--fs-2xs);color:var(--muted)}
+.maybe .ctxnote{margin:.4rem 0}.maybe .rlist{margin:0 -.45rem}
 .rrow.bad .p{color:var(--err)}
 .rrow code{font-size:var(--fs-2xs)}
 .ctxbox{padding:0 .45rem .2rem}

@@ -2,13 +2,21 @@
 function openModal(title,sub,html){$('mtitle').textContent=title;$('msub').innerHTML=sub||'';$('mbody').innerHTML=html;$('mbody').scrollTop=0;if(!$('modal').open)$('modal').showModal()}
 // One file Claude changed, three ways: each edit in order, the whole file before → now, or the original file
 let chg=null; // {path, edits html, before/after data once loaded}
+// Each change in order, from the session and its subagents (collected in changes.js), as Claude Code saved it
 function showChanges(p){
-  const items=[];
-  for(const m of lines){if(m.type!=='assistant'||!Array.isArray(m.message?.content))continue;
-    for(const b of m.message.content){const i=b?.input||{};if(b?.type!=='tool_use'||!EDIT_TOOLS.has(b.name)||(i.file_path||i.notebook_path)!==p||RA?.bad.has(b.id))continue; // rejected or failed: nothing changed
-      const ts=Date.parse(m.timestamp)||0;
-      const body=b.name==='Write'?diff('',i.content):b.name==='MultiEdit'?(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>'):b.name==='Edit'?diff(i.old_string,i.new_string):esc(JSON.stringify(i,null,2));
-      items.push(`<div class="change"><h3>${b.name==='Write'?'Wrote the whole file':b.name}<span>${ts?esc(when(ts)):''}</span><button class="btn small" data-act="jump" data-id="${esc(b.id)}" style="margin-left:auto">Show in conversation</button></h3><pre class="code">${body}</pre></div>`)}}
+  const list=(CH?.edits||[]).filter(x=>x.path===p&&!(x.bad&&!x.byCmd)).sort((a,b)=>(a.end||a.start)-(b.end||b.start)); // rejected edits changed nothing
+  const items=list.map(x=>{
+    const go=x.agent?`<button class="btn small" data-act="subagent" data-agent="${esc(x.agent.id)}" style="margin-left:auto">Open the subagent</button>`
+      :`<button class="btn small" data-act="jump" data-id="${esc(x.id)}" style="margin-left:auto">Show in conversation</button>`;
+    const title=x.byCmd?`${x.wrote?'Created':x.gone?'Deleted':'Changed'} by a command`:x.tool==='Write'?(x.hunks?'Rewrote the whole file':'Wrote the whole file'):x.tool;
+    const c=x.byCmd&&CH.cmds.find(k=>k.id===x.id);
+    const notes=[x.agent&&`By a subagent: ${x.agent.desc}`,c&&(c.desc||c.cmd.split('\n')[0].slice(0,160)),
+      x.userModified&&'You edited Claude\'s change before accepting it. This is what was saved.'].filter(Boolean).map(t=>`<p class="note">${esc(t)}</p>`).join('');
+    const i=x.input||{};
+    const body=x.hunks?.length?hunksHtml(x):x.noDiff?(x.gone?'':'<p class="note">Claude Code saved no diff for this change: it isn\'t a text file, or it\'s too big.</p>')
+      :x.tool==='Write'?`<pre class="code">${diff('',i.content)}</pre>`:x.tool==='MultiEdit'?`<pre class="code">${(i.edits||[]).map(e=>diff(e?.old_string,e?.new_string)).join('<hr>')}</pre>`
+      :x.tool==='Edit'?`<pre class="code">${diff(i.old_string,i.new_string)}</pre>`:`<pre class="code">${esc(JSON.stringify(i,null,2))}</pre>`;
+    return `<div class="change"><h3>${title}<span>${x.end||x.start?esc(when(x.end||x.start)):''}</span>${go}</h3>${notes}${body}</div>`});
   chg={path:p,edits:items.join('')||'<p class="note">No changes found.</p>',ba:null};
   openModal(pathParts(relPath(p)).pop()||p,`${esc(tilde(p))} · ${plural(items.length,'change')} ${copyBtn(p,'Copy path')}`,
     `<div class="seg" role="group" aria-label="How to show the changes">${[['edits','Each edit'],['diff','Before → now'],['orig','Original']].map(([k,l])=>`<button data-chgview="${k}" aria-pressed="${k==='edits'}">${l}</button>`).join('')}</div><div id="chgBody">${chg.edits}</div>`);
@@ -21,7 +29,7 @@ async function chgView(v){
     catch(e){chg.ba={error:e.message}}
     if(chg?.path!==p)return}
   const r=chg.ba,cant=x=>x?.binary?'it isn\'t a text file':x?.tooBig?'it is too big to show':'';
-  if(r.error){box.innerHTML=`<p class="note">${esc(r.error)}. Claude Code saves originals (for /rewind) only for files it changed in a session.</p>`;return}
+  if(r.error){box.innerHTML=`<p class="note">${esc(r.error)}. Claude Code saves originals (for /rewind) only for files changed with Edit or Write, not for ones only commands changed. For those, "Each edit" shows what was recorded.</p>`;return}
   if(v==='orig'){
     box.innerHTML=r.created?'<p class="note">Claude created this file in this session, so there was no original.</p>'
       :!r.before?'<p class="note">The saved original of this file is gone (Claude Code may have cleaned it up).</p>'

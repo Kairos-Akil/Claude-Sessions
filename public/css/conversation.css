@@ -68,6 +68,9 @@
 .olab{font-size:var(--fs-xs);color:var(--muted);margin:.6rem 0 .25rem}
 .out.bad pre{border-color:color-mix(in srgb,var(--err) 55%,var(--rule))}
 .out.bad .olab{color:var(--err)}
+.olab b{font:600 var(--fs-xs) var(--mono);color:var(--ink)}.olab .plus{color:var(--ok)}.olab .minus{color:var(--err)}
+.out .code+.code{margin-top:.35rem} /* the separate places one command changed in a file */
+.step summary .chg{flex:none;margin-left:auto;font-size:var(--fs-2xs);color:var(--muted);white-space:nowrap}
 pre .add,pre .del,pre .same{display:block;min-height:1.6em;padding-left:1.4em;text-indent:-1.4em}
 pre .same::before{content:'  '}
 /* folded unchanged lines in the before → now view */

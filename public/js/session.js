@@ -15,7 +15,8 @@ const positions=(()=>{try{return JSON.parse(store.get('positions')||'{}')}catch{
 let posReady=false; // false while a session is being opened, so the opening scroll doesn't overwrite the saved spot
 function savePos(id,n){delete positions[id];if(n>1)positions[id]=n;const k=Object.keys(positions);if(k.length>300)delete positions[k[0]];store.set('positions',JSON.stringify(positions))}
 // A message that's still being answered: instead of the conversation just stopping, say what Claude is doing right now,
-// with the time so far. It turns into "Worked for …" once Claude is done, or once the session goes quiet (a closed terminal).
+// with the time so far. It turns into "Worked for …" (or "Churned for …" etc.) once Claude is done, or once the session
+// goes quiet (a closed terminal).
 const WAITING={question:'Waiting for your answer',plan:'Waiting for you to approve the plan',permission:'Waiting for your permission'};
 let runTimer=0;
 // Time Claude spent waiting for you in the current turn. Like the terminal's timer, the page's timer stops meanwhile.
@@ -38,7 +39,8 @@ function showRunning(s){
   const d=mainR.col.appendChild(el('div','running'));d.id='running';d.setAttribute('role','status');d.dataset.act='latest';d.title='Go to the end';
   if(WAITING[st]){const t=st==='permission'&&pendingTool();d.classList.add('wait');
     d.innerHTML=`<span class="dot"></span><span>${WAITING[st]}${t?` to use <b>${esc(t)}</b>`:''}</span>`;return}
-  const say=st==='tool'?s.proc?'Running a tool':'Running a tool or waiting for your permission':'Claude is working';
+  // Like the terminal's spinner: one of Claude Code's words (fixed for the turn), then what's going on
+  const say=esc(spinWord(h.turnId||h.turnStart))+'…'+(st==='tool'?s.proc?' · running a tool':' · running a tool or waiting for your permission':'');
   const tick=()=>{d.innerHTML=`<span class="dot"></span><span>${say} · <b>${dur(Math.max(0,Date.now()-h.turnStart-pause.ms))}</b></span>`};
   tick();runTimer=setInterval(tick,1000);
 }
@@ -54,10 +56,11 @@ async function openS(id,msg=0){
   $('rfolder').innerHTML=`<span class="sw" style="--h:${hue(folderOf(s))}"></span><span title="${esc(fp)}">${esc(fp==='~'?'Home folder (~)':fp||'unknown folder')}</span>`;
   $('rtitle').textContent=s.title;document.title=s.title+' · Claude Sessions';
   $('col').innerHTML='';$('strip').innerHTML='';mainR=R={col:$('col'),hist:newHist(),main:true};stick=false;
+  setMeta(s); // before drawing: paths in the conversation are shown relative to the session's folder
   if(s.copyOf)$('col').insertAdjacentHTML('beforeend',`<p class="note copynote">This is an older copy of a conversation, left behind when it was resumed. Claude Code's <code>/resume</code> doesn't list it, because everything in it is also in the newer session. <a href="#${esc(s.copyOf)}">Open the newer session</a></p>`);
   drawLines(lines);
   showRunning(s); // the last message may still be going in a terminal
-  setMeta(s);renderRail();updStrip();
+  renderRail();updStrip();
   if(!s.cwd)put(el('div','note err',"This session's folder no longer exists, so it can't be resumed from there."));
   revealFolder(folderOf(s));
   // Where to start: a message from the link (#id/m12), else where you left off (Settings), else an active session at
