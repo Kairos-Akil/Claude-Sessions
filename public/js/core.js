@@ -2,6 +2,9 @@
 // The server sends its version with every answer. An older server (still running from before an update) lacks
 // the newest features, so say so plainly instead of failing with "Not found".
 const UI_VERSION='13';
+// The Claude Code version this page was last checked against (prices, settings list, turn words). Keep it the same as
+// BUILT_FOR in server/claude-version.cjs.
+const CLAUDE_CODE='2.1.322';
 // Every API call carries the key (see KEY below); without it the server refuses, and the page explains how to open it
 async function getJSON(url,ms=0){const r=await fetch(url,{headers:{'X-Key':KEY},signal:ms?AbortSignal.timeout(ms):undefined}); // ms: give up after that long
   if(r.headers.get('X-UI-Version')!==UI_VERSION)staleServer();

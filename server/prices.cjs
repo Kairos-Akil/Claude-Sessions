@@ -3,7 +3,8 @@
 // Prices change now and then: update this table when they do (the page says which version the prices are from).
 // Per model, dollars per million tokens: [input, output, cache write 5 min, cache write 1 hour, cache read, per web search,
 // and for some models a dearer tier above a prompt size: [above tokens, input, output, write 5m, write 1h, read]]
-const PRICES_AS_OF = 'Claude Code 2.1.322, December 2026';
+const { BUILT_FOR } = require('./claude-version.cjs');
+const PRICES_AS_OF = `Claude Code ${BUILT_FOR}, December 2026`;
 const PRICES = {
   "claude-3-5-haiku": [0.8,4,1,1.6,0.08,0.01],
   "claude-haiku-4-5": [1,5,1.25,2,0.1,0.01],

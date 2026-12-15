@@ -20,7 +20,7 @@ const PROJECT = path.join(HOME, 'code', 'app'), SID = '11111111-2222-4333-8444-5
 const ts = s => new Date(Date.UTC(2026, 11, 1, 10, 0, s)).toISOString();
 const usage = { input_tokens: 10, output_tokens: 100, cache_read_input_tokens: 1000, cache_creation_input_tokens: 0 };
 const LINES = [
-  { type: 'user', uuid: 'u1', timestamp: ts(0), cwd: PROJECT, sessionId: SID, message: { role: 'user', content: 'Make a file <b>please</b>' } },
+  { type: 'user', uuid: 'u1', timestamp: ts(0), cwd: PROJECT, sessionId: SID, version: '2.9.0', message: { role: 'user', content: 'Make a file <b>please</b>' } },
   { type: 'assistant', uuid: 'a1', timestamp: ts(2), cwd: PROJECT, message: { id: 'msg1', model: 'claude-opus-5-5', content: [{ type: 'thinking', thinking: 'ok' }], usage } },
   { type: 'assistant', uuid: 'a2', timestamp: ts(3), cwd: PROJECT, message: { id: 'msg1', model: 'claude-opus-5-5', stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 't1', name: 'Write', input: { file_path: PROJECT + '/a.txt', content: 'a\nb\n' } }], usage } },
   { type: 'user', uuid: 'u2', timestamp: ts(4), cwd: PROJECT, message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] }, toolUseResult: { type: 'create', filePath: PROJECT + '/a.txt', content: 'a\nb\n', structuredPatch: [] } },
@@ -89,6 +89,11 @@ test('API value matches what Claude Code itself calculated', () => {
   assert.equal(costOf('some-unknown-model', usage), 0);
 });
 
+test('page and server name the same Claude Code version', () => {
+  const page = /const CLAUDE_CODE='([\d.]+)'/.exec(fs.readFileSync(path.join(ROOT, 'public/js/core.js'), 'utf8'))?.[1];
+  assert.equal(page, require(path.join(ROOT, 'server/claude-version.cjs')).BUILT_FOR, 'CLAUDE_CODE in core.js and BUILT_FOR in claude-version.cjs');
+});
+
 test('text from transcripts stays text on the page', () => {
   const core = fs.readFileSync(path.join(ROOT, 'public/js/core.js'), 'utf8');
   const line = core.split('\n').find(l => /^const esc=/.test(l));
@@ -113,6 +118,10 @@ test('the server only answers with the right key and host', async t => {
   assert.equal((await get('/api/sessions', { 'X-Key': key, Host: 'evil.example' })).status, 403, 'another host name (DNS rebinding)');
   const ok = await get('/api/sessions', { 'X-Key': key });
   assert.equal(ok.status, 200); assert.ok(JSON.parse(ok.body).some(s => s.id === SID));
+  const ping = JSON.parse((await get('/api/ping', { 'X-Key': key })).body);
+  assert.equal(ping.using, '2.9.0', 'the Claude Code version from the most recent session');
+  assert.match(ping.app, /^\d+\.\d+\.\d+$/, 'the app\'s own version, MAJOR.MINOR.PATCH');
+  assert.equal(ping.builtFor, require(path.join(ROOT, 'server/claude-version.cjs')).BUILT_FOR);
   assert.equal((await get('/api/file?path=' + encodeURIComponent('/etc/passwd'), { 'X-Key': key })).status, 403);
   assert.equal((await get('/api/session?id=..%2F..%2Fetc%2Fpasswd', { 'X-Key': key })).status, 404);
   assert.equal((await get('/js/..%2F..%2Fserver.cjs')).status, 404, 'no files outside public/');

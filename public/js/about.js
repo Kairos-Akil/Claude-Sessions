@@ -65,12 +65,28 @@ function openAbout(){
       <div class="ab-path"><code id="abClaude">~/.claude</code><span id="abCopy">${copyBtn('~/.claude')}</span><button class="btn small" data-act="setup" data-path="kind:folder">What’s inside</button></div>
       <p class="ab-p">Claude Code keeps everything in this folder, and this page reads it from there. Each session is a single file. To delete one, delete its file: <b>Where it’s saved</b> in Session details shows the exact path.</p></section>
 
+    <section><h4>Claude Code version</h4><p class="ab-p" id="abVer">Made for Claude Code ${esc(CLAUDE_CODE)}.</p></section>
+
     <section><h4>Handy keys</h4>
       <dl class="ab-keys">${SHORTCUTS.map(([k,t])=>`<dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd>`).join('')}</dl></section>
 
-    <footer class="ab-foot">Made by Kairos-Akil · ${ext(REPO+'/blob/main/LICENSE','MIT licence','link')} · Fonts: Instrument Sans, Source Serif 4, JetBrains Mono (SIL Open Font License)<br>
+    <footer class="ab-foot"><span id="abApp">Claude Sessions</span> · Made by Kairos-Akil · ${ext(REPO+'/blob/main/LICENSE','MIT licence','link')} · Fonts: Instrument Sans, Source Serif 4, JetBrains Mono (SIL Open Font License)<br>
       Not made by or affiliated with Anthropic. Claude and Claude Code are trademarks of Anthropic.</footer>
   </article>`;
   // Which Claude folder this server reads (CLAUDE_CONFIG_DIR can move it); an older server doesn't say, then ~/.claude stays
-  getJSON('/api/ping').then(r=>{if(typeof r.claude==='string'){$('abClaude').textContent=r.claude;$('abCopy').innerHTML=copyBtn(r.claude)}}).catch(()=>{});
+  getJSON('/api/ping').then(r=>{if(typeof r.claude==='string'){$('abClaude').textContent=r.claude;$('abCopy').innerHTML=copyBtn(r.claude)}
+    if(r.builtFor)$('abVer').innerHTML=versionText(r.builtFor,r.using);
+    if(typeof r.app==='string')$('abApp').textContent=`Claude Sessions ${r.app}`}).catch(()=>{});
 }
+// Which Claude Code this app was made for, next to the one you use. A newer one mostly works, but a few things are tied
+// to a version: API prices, the settings list, the turn words, and new kinds of transcript entries.
+const vNewer=(a,b)=>!!a&&!!b&&olderThan(b,a);
+function versionText(made,using){
+  const m=`This version of Claude Sessions was made for Claude Code <b>${esc(made)}</b>`;
+  if(!using)return m+'.';
+  if(using===made)return `${m}, the version you use. ✓`;
+  if(vNewer(using,made))return `${m}; you use <b>${esc(using)}</b>, a newer one. Most of it works as before, but these can be out of date: API prices, the list of settings, the words for a finished turn, and kinds of transcript entries this app doesn't know yet. ${ext(REPO,'Look for a newer Claude Sessions','link')}.`;
+  return `${m}; you use <b>${esc(using)}</b>, an older one. Everything works; a few newer details (such as the changes commands made) may be missing.`;
+}
+// At start: a dot on the ⓘ button when your Claude Code is newer than this app knows
+if(store.get('key'))getJSON('/api/ping').then(r=>{if(vNewer(r.using,r.builtFor)){const b=document.querySelector('.iconbtn.info');b.classList.add('newer');b.title=`Your Claude Code (${r.using}) is newer than this app was made for (${r.builtFor}). More in About.`}}).catch(()=>{});

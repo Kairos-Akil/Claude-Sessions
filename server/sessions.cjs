@@ -61,7 +61,7 @@ function summarize(file, mtime, size) {
   let hit = cache.get(file);
   if (hit && hit.mtime === mtime) return hit.info;
   if (!hit || size < hit.offset) hit = {
-    offset: 0, raw: { aiTitle: '', custom: '', firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', entry: '' },
+    offset: 0, raw: { aiTitle: '', custom: '', firstPrompt: '', lastPrompt: '', prompts: 0, cwd: '', started: '', model: '', entry: '', version: '' },
     usage: newTally(), // for the Usage page (usage.cjs)
     last: null, leaf: '', msgs: new Set(), // msgs: ids of the messages in this file, to spot copies of a session (see sessions())
   };
@@ -85,6 +85,7 @@ function summarize(file, mtime, size) {
     if (j.type === 'user' || j.type === 'assistant' || (j.type === 'system' && j.subtype === 'turn_duration')) hit.last = j;
     if ((j.type === 'user' || j.type === 'assistant') && typeof j.uuid === 'string') { hit.msgs.add(j.uuid); hit.leaf = j.uuid; }
     if (j.type === 'assistant' && j.message?.model && j.message.model !== '<synthetic>') r.model = j.message.model;
+    if (typeof j.version === 'string' && /^\d+(\.\d+)*$/.test(j.version)) r.version = j.version; // the Claude Code that wrote it
     const p = promptText(j);
     if (p) { r.prompts++; r.firstPrompt ||= p.slice(0, 200); r.lastPrompt = p.slice(0, 200); }
     tallyLine(hit.usage, j, !!p);

@@ -7,6 +7,7 @@ const { HOME, CLAUDE, expand, tilde } = require('./server/paths.cjs');
 const { sessions, find, readLines, readSession, readNewLines, subagents, subagentFile, subagentChanges, usageTotals } = require('./server/sessions.cjs');
 const { readable, configGroups, claudeDir, beforeAfter } = require('./server/setup.cjs');
 const { changedFiles, recording, scannable } = require('./server/touched.cjs');
+const { BUILT_FOR, APP_VERSION } = require('./server/claude-version.cjs');
 
 const PORT = Number(process.env.CLAUDE_SESSIONS_PORT) || 4567; // change it with CLAUDE_SESSIONS_PORT=… (startServer.sh reads it too)
 const PUBLIC = path.join(__dirname, 'public');
@@ -83,7 +84,9 @@ async function handle(req, res) {
   const session = () => { const s = find(u.searchParams.get('id')); if (!s) throw new HttpError(404, 'Session not found'); return s; };
 
   switch (u.pathname) {
-    case '/api/ping': return send(res, 200, { ok: true, claude: tilde(CLAUDE) }); // startServer.sh checks the server is ours; About shows the folder
+    // The start script checks the server is ours; About shows the folder, and which Claude Code this app was made for
+    // next to the one you use (the version in your most recent session)
+    case '/api/ping': return send(res, 200, { ok: true, app: APP_VERSION, claude: tilde(CLAUDE), builtFor: BUILT_FOR, using: sessions().find(s => s.version)?.version || '' });
     case '/api/sessions': return send(res, 200, sessions());
     case '/api/usage': return send(res, 200, usageTotals());
     // Not called "stat": ad and tracker blockers (uBlock Origin, DuckDuckGo, Brave) block addresses like /api/stat
@@ -153,5 +156,5 @@ http.createServer(async (req, res) => {
   process.exit(1);
 }).listen(PORT, '127.0.0.1', () => {
   fs.writeFileSync(PID_FILE, String(process.pid), { mode: 0o600 });
-  console.log(`Claude Sessions on http://localhost:${PORT}${DEBUG ? ' (debug log on)' : ''}`);
+  console.log(`Claude Sessions ${APP_VERSION} on http://localhost:${PORT}${DEBUG ? ' (debug log on)' : ''}`);
 });

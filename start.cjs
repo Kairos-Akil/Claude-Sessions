@@ -87,7 +87,8 @@ async function main() {
     let tail = ''; try { tail = fs.readFileSync('server.log', 'utf8').trim().split('\n').slice(-3).join(' '); } catch {}
     throw new Fail(`${tail || 'it gave no answer'} (see server.log in ${process.cwd()})`);
   }
-  console.log(`Claude Sessions on http://localhost:${PORT}`);
+  let v = ''; try { v = ' ' + require('./server/claude-version.cjs').APP_VERSION; } catch {}
+  console.log(`Claude Sessions${v} on http://localhost:${PORT}`);
   // 4. Open it, handing the page its key in the address (#key=…, a part browsers never send anywhere)
   if (process.env.CLAUDE_SESSIONS_NO_BROWSER !== '1') await openBrowser(`http://localhost:${PORT}/#key=${key}`);
 }

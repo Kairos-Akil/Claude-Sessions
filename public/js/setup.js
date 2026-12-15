@@ -127,7 +127,7 @@ const S_DOCS={
   desktopSessionCleanupPeriodDays:['How many days transcripts from Claude Desktop and Cowork are kept (0: no limit).'],
 };
 // Settings only an administrator can set (managed settings), internal and deprecated ones are left out on purpose.
-const S_DOCS_AS_OF='Claude Code 2.1.322';
+const S_DOCS_AS_OF=`Claude Code ${CLAUDE_CODE}`;
 // Common settings worth knowing about, shown under "Settings you could add" when they're not set yet
 const SUGGEST=['model','effortLevel','permissions.defaultMode','permissions.allow','alwaysThinkingEnabled','outputStyle','language','cleanupPeriodDays','autoCompactEnabled','autoMemoryEnabled','showTurnDuration','viewMode','statusLine','theme','attribution','respectGitignore','fileCheckpointingEnabled','bashEditDiffEnabled','prefersReducedMotion','timeFormat'];
 // What lives in ~/.claude
